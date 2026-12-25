@@ -16,7 +16,7 @@ import { tr, condition, highLow } from '../core/i18n.js';
  *   ics           URL of an .ics feed (the server must allow cross-origin requests)
  *   max-events    events to show (default 3)
  *   hide-weather  replace the weather corner with the week number
- *   hands         modern | lollipop | slender   (default modern)
+ *   hands         modern | lollipop | slender | outline | moon   (default modern)
  *   location, latitude, longitude, units, refresh   (see <bezel-weather>)
  *
  * Properties
@@ -78,9 +78,10 @@ class BezelGlance extends BezelElement {
     .dial .h line.w { stroke-width: 3.6; }
     .dial .sc line { stroke: var(--_accent); stroke-width: .9; }
     .dial .hub { fill: var(--_hand); } .dial .pin { fill: var(--_accent); }
-    .dial .h, .dial .lp, .dial .lp-sec, .dial .sl, .dial .sl-sec { filter: drop-shadow(0 .4px .5px rgba(0,0,0,.2)); }
+    .dial .h, .dial .lp, .dial .lp-sec, .dial .sl, .dial .sl-sec, .dial .ol, .dial .ol-sec, .dial .mn-h { filter: drop-shadow(0 .4px .5px rgba(0,0,0,.2)); }
     ${HANDS_CSS}
     .dial .sl-sec line { stroke-width: .42; }
+    .dial .ol-hub { fill: var(--_soft); }
     .dial .sl-pin { fill: var(--_soft); }
 
     .agenda { display: grid; align-content: end; gap: 2.2cqw; min-inline-size: 0; }

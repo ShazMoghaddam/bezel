@@ -1,4 +1,4 @@
-/*! Bezel v2.3.0 | MIT | github.com/ShazMoghaddam/bezel */
+/*! Bezel v2.4.0 | MIT | github.com/ShazMoghaddam/bezel */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -560,7 +560,7 @@ function define(tag, ctor) {
 }
 
 // src/core/hands.js
-var HAND_STYLES = ["modern", "lollipop", "slender"];
+var HAND_STYLES = ["modern", "lollipop", "slender", "outline", "moon"];
 function handStyle(value) {
   return HAND_STYLES.includes(value) ? value : "modern";
 }
@@ -619,7 +619,40 @@ function slenderHands({
     <circle class="sl-hub" cx="${cx}" cy="${cy}" r="${f(w(1.45))}" />
     <circle class="sl-pin" cx="${cx}" cy="${cy}" r="${f(w(0.52))}" />`;
 }
+function outlineHands({ cx = 50, cy = 50, hour, minute, second, tail = 7, weight = 1, seconds = true, classes = { hour: "hour", minute: "minute", second: "second" }, extra = "" }) {
+  const w = (n) => n * weight;
+  const arm = (cls, len, half) => {
+    const sw = w(0.72);
+    const base = w(5.2);
+    const top = cy - len;
+    return `<g class="${extra} ol ${cls}"><line class="ol-stem" x1="${cx}" y1="${f(cy)}" x2="${cx}" y2="${f(cy - base)}" stroke-width="${f(w(0.8))}" />
+      <rect class="ol-arm" x="${f(cx - half)}" y="${f(top)}" width="${f(half * 2)}" height="${f(len - base)}" rx="${f(half)}" stroke-width="${f(sw)}" /></g>`;
+  };
+  const r = w(1.5);
+  const at = second * 0.8;
+  return `${arm(classes.hour, hour, w(1.55))}${arm(classes.minute, minute, w(1.15))}
+    ${seconds ? `<g class="${extra} ol-sec ${classes.second}">
+      <line x1="${cx}" y1="${f(cy + tail)}" x2="${cx}" y2="${f(cy - at + r)}" stroke-width="${f(w(0.5))}" />
+      <circle cx="${cx}" cy="${f(cy - at)}" r="${f(r)}" stroke-width="${f(w(0.5))}" />
+      <line x1="${cx}" y1="${f(cy - at - r)}" x2="${cx}" y2="${f(cy - second)}" stroke-width="${f(w(0.5))}" /></g>` : ""}
+    <circle class="ol-hub" cx="${cx}" cy="${cy}" r="${f(w(1.4))}" stroke-width="${f(w(0.72))}" />`;
+}
+function moonHands({ cx = 50, cy = 50, hour, minute, second, tail = 7, weight = 1, seconds = true, classes = { hour: "hour", minute: "minute", second: "second" }, extra = "" }) {
+  const w = (n) => n * weight;
+  const arm = (cls, len, base, ring, sw, at) => {
+    const y = cy - len * at;
+    const r = ring - sw / 2;
+    return `<g class="${extra} mn-h ${cls}"><path d="M${f(cx - base)} ${f(cy)} L${f(cx - base * 0.6)} ${f(y + r)} L${f(cx + base * 0.6)} ${f(y + r)} L${f(cx + base)} ${f(cy)} Z" />
+      <circle class="mn-ring" cx="${cx}" cy="${f(y)}" r="${f(r)}" stroke-width="${f(sw)}" />
+      <path d="M${f(cx - base * 0.95)} ${f(y - r)} L${cx} ${f(cy - len)} L${f(cx + base * 0.95)} ${f(y - r)} Z" /></g>`;
+  };
+  return `${arm(classes.hour, hour, w(0.8), w(2.5), w(0.85), 0.68)}${arm(classes.minute, minute, w(0.62), w(1.95), w(0.7), 0.76)}
+    ${seconds ? `<g class="${extra} sl-sec ${classes.second}"><line x1="${cx}" y1="${f(cy + tail)}" x2="${cx}" y2="${f(cy - second)}" stroke-width="${f(w(0.28))}" /></g>` : ""}
+    <circle class="mn-hub" cx="${cx}" cy="${cy}" r="${f(w(1.6))}" /><circle class="sl-pin" cx="${cx}" cy="${cy}" r="${f(w(0.5))}" />`;
+}
 function styledHands(style, options) {
+  if (style === "outline") return outlineHands(options);
+  if (style === "moon") return moonHands(options);
   return style === "slender" ? slenderHands(options) : lollipopHands(options);
 }
 var HANDS_CSS = (
@@ -634,6 +667,12 @@ var HANDS_CSS = (
   .sl-pin { fill: var(--_surface); }
   .sl-sec line { stroke: var(--_accent); stroke-linecap: round; }
   .sl-sec circle { fill: var(--_accent); }
+  .ol-arm { fill: none; stroke: var(--_hand); }
+  .ol-stem { stroke: var(--_hand); }
+  .ol-hub { fill: var(--_surface); stroke: var(--_hand); }
+  .ol-sec line, .ol-sec circle { fill: none; stroke: var(--_accent); stroke-linecap: round; }
+  .mn-h path, .mn-hub { fill: var(--_hand); }
+  .mn-ring { fill: none; stroke: var(--_hand); }
 `
 );
 
@@ -729,10 +768,9 @@ function modernHands({ cx, cy, hour, minute, second, tail, width, seconds }) {
   </g>`;
   return `${arm("hour", hour)}${arm("minute", minute)}${seconds ? `<g class="hand second"><line x1="${cx}" y1="${f2(cy + tail)}" x2="${cx}" y2="${f2(cy - second)}" stroke-width="0.55" /></g>` : ""}<circle class="hub" cx="${cx}" cy="${cy}" r="1.7" />${seconds ? `<circle class="hub-ring" cx="${cx}" cy="${cy}" r="1.15" />` : ""}<circle class="hub-pin" cx="${cx}" cy="${cy}" r="0.55" />`;
 }
-function analogHands(el, { cx = 50, cy = 50, hour, minute, second, tail = 7, width = 3, weight = 1 }) {
+function analogHands(el, { cx = 50, cy = 50, hour, minute, second, tail = 7, width = 3, weight = 1, seconds = el.showSeconds }) {
   const style = el.hands;
-  const seconds = el.showSeconds;
-  const inner = style === "modern" ? modernHands({ cx, cy, hour, minute, second, tail, width, seconds }) : styledHands(style, { cx, cy, hour, minute, second, tail, weight: weight * (style === "slender" ? 1.1 : 1), seconds, extra: "hand" });
+  const inner = style === "modern" ? modernHands({ cx, cy, hour, minute, second, tail, width, seconds }) : styledHands(style, { cx, cy, hour, minute, second, tail, weight: weight * (style === "slender" ? 1.1 : style === "moon" && hour < 15 ? 1.35 : 1), seconds, extra: "hand" });
   return `<g class="hands">${inner}</g>`;
 }
 function turnHands(el, { hour, minute, second }, cx = 50, cy = 50) {
@@ -776,10 +814,9 @@ function ordinal(n) {
 
 // src/faces/scatter.js
 var ORDER = [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-var ROWS = [7, 6, 7, 6];
 var scatter = {
   theme: "moss",
-  tickRate: () => "minute",
+  tickRate: () => "second",
   styles: (
     /* css */
     `
@@ -794,33 +831,33 @@ var scatter = {
     const script = el.script;
     const r = seeded(seedOf(el));
     const colors = el.hasAttribute("palette") || el.hasAttribute("colors") ? tileColors(el) : null;
-    let k = 0;
-    let last = -1;
-    const nums = ROWS.flatMap((count, row) => {
-      const y = 47.5 + row * 12.6;
-      const xs = Array.from({ length: count }, (_, i) => 17 + i * 66 / (count - 1));
-      if (row % 2) xs.reverse();
-      return xs.map((x) => {
-        const h = ORDER[k++ % 12];
-        const size = 11.5 + r() * 4.5;
-        const rot = r() * 70 - 35;
-        const dx = r() * 5 - 2.5;
-        const dy = r() * 5 - 2.5;
-        let fill = "";
-        if (colors) {
-          let i;
-          do
-            i = Math.floor(r() * colors.length);
-          while (colors.length > 1 && i === last);
-          last = i;
-          fill = ` style="fill:${colors[i]}"`;
-        }
-        return `<text class="n" x="${f2(x + dx)}" y="${f2(y + dy)}" font-size="${f2(size)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f2(rot)} ${f2(x + dx)} ${f2(y + dy)})"${fill}>${numeral(h, script)}</text>`;
-      });
+    const placed = [];
+    let last2 = -1;
+    for (let tries = 0; tries < 1400 && placed.length < 40; tries++) {
+      const n = placed.length;
+      const size = n < 6 ? 19 + r() * 5 : n < 18 ? 11 + r() * 4 : 5.5 + r() * 3.5;
+      const h = ORDER[n % 12];
+      const rad = size * (h > 9 ? 0.5 : 0.37);
+      const x = r() * 104 - 2;
+      const y = 43 + rad + r() * (60 - rad);
+      if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < (p.rad + rad) * 0.93)) continue;
+      placed.push({ x, y, size, rad, h, rot: r() * 360 });
+    }
+    const nums = placed.map(({ x, y, size, h, rot }) => {
+      let fill = "";
+      if (colors) {
+        let i;
+        do
+          i = Math.floor(r() * colors.length);
+        while (colors.length > 1 && i === last2);
+        last2 = i;
+        fill = ` style="fill:${colors[i]}"`;
+      }
+      return `<text class="n" x="${f2(x)}" y="${f2(y)}" font-size="${f2(size)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f2(rot)} ${f2(x)} ${f2(y)})"${fill}>${numeral(h, script)}</text>`;
     }).join("");
     const dir = script === "persian" ? ' direction="ltr"' : "";
     return `<svg class="face v-scatter" viewBox="0 0 100 100" aria-hidden="true"${dir}>
-      <text class="now" x="50" y="28" font-size="25" text-anchor="middle"></text>
+      <text class="now" x="50" y="30" font-size="25" text-anchor="middle"></text>
       ${nums}</svg>`;
   },
   update(el, z) {
@@ -829,7 +866,7 @@ var scatter = {
     const h12 = el.hour12;
     const h = h12 ? z.hours % 12 || 12 : z.hours;
     const script = el.script === "persian" ? "persian" : "western";
-    const text = `${digits(h12 ? h : String(h).padStart(2, "0"), script)}${digits(String(z.minutes).padStart(2, "0"), script)}`;
+    const text = `${digits(h12 ? h : String(h).padStart(2, "0"), script)}<tspan class="colon" dy="-2" style="opacity:${!el.reducedMotion && z.seconds % 2 ? 0.12 : 1}">:</tspan><tspan dy="2">${digits(String(z.minutes).padStart(2, "0"), script)}</tspan>`;
     const ampm = h12 ? `<tspan class="ampm" font-size="7" dx="1" dy="-11">${z.hours < 12 ? "am" : "pm"}</tspan>` : "";
     now.innerHTML = `${text}${ampm}`;
   }
@@ -844,6 +881,8 @@ var dots = {
   styles: (
     /* css */
     `
+    /* Draw in a little as the corners get rounder, so nothing in a corner is cut off. */
+    .v-dots { inset: var(--_in); inline-size: calc(100% - 2 * var(--_in)); block-size: calc(100% - 2 * var(--_in)); --_in: max(0cqw, calc((var(--_rim-r) - 22cqw) * 0.27)); }
     .v-dots .dot { fill: var(--_ink); }
     .v-dots .numeral { font-family: var(--_font); font-weight: 700; letter-spacing: -0.03em; }
   `
@@ -882,6 +921,8 @@ var circles = {
   styles: (
     /* css */
     `
+    /* Draw in a little as the corners get rounder, so nothing in a corner is cut off. */
+    .v-circles { inset: var(--_in); inline-size: calc(100% - 2 * var(--_in)); block-size: calc(100% - 2 * var(--_in)); --_in: max(0cqw, calc((var(--_rim-r) - 21cqw) * 0.3)); }
     .v-circles .numeral { font-family: var(--_font); font-weight: 600; letter-spacing: -0.02em; }
   `
   ),
@@ -920,6 +961,8 @@ var square = {
     `
     :host([variant="square"]) { --_rim-r: var(--bezel-radius, 12cqw); }
     :host([variant="square"]) .screen { background: linear-gradient(color-mix(in srgb, var(--_surface), #fff 30%), color-mix(in srgb, var(--_surface), #000 6%)); }
+    /* Draw in a little as the corners get rounder, so nothing in a corner is cut off. */
+    .v-square { inset: var(--_in); inline-size: calc(100% - 2 * var(--_in)); block-size: calc(100% - 2 * var(--_in)); --_in: max(0cqw, calc((var(--_rim-r) - 17cqw) * 0.33)); }
     .v-square text { font-family: var(--_font); fill: var(--_ink); }
     .v-square .hr { font-weight: 500; letter-spacing: -0.06em; }
     .v-square .mn { font-weight: 500; letter-spacing: -0.02em; }
@@ -1111,11 +1154,11 @@ var grammar = {
     const wanted = (el.getAttribute("lines") ?? "").split(/[\s,]+/).filter((l) => LINES.includes(l));
     const shown = wanted.length ? LINES.filter((l) => wanted.includes(l)) : LINES;
     const all = grammarLines(z);
-    let last = -1;
+    let last2 = -1;
     return shown.map((line) => {
       const tier = line === "time" ? 1 : line === "date" ? 2 : 3;
       const words = all[line];
-      const pad3 = f2(r() * 7.5);
+      const pad4 = f2(r() * 7.5);
       const justify = JUSTIFY[Math.floor(r() * JUSTIFY.length)];
       const tagged = words.map(() => r() < 0.4);
       if (!tagged.some(Boolean)) tagged[Math.floor(r() * words.length)] = true;
@@ -1143,8 +1186,8 @@ var grammar = {
         else {
           do
             slot = Math.floor(pick() * 12);
-          while (slot === last);
-          last = slot;
+          while (slot === last2);
+          last2 = slot;
         }
         const color = colors.length >= 12 && byPos ? colors[slot] : colors[slot % colors.length];
         const ink = inkFor(color, "#111");
@@ -1152,7 +1195,7 @@ var grammar = {
         const highlight = tagged[i] ? `;background:color-mix(in srgb, ${color} 26%, transparent)` : "";
         return `<span class="w" style="transform:rotate(${tilt}deg) translateY(${lift}cqw);align-items:${align}">${tag}<span class="t ${font}${italic}" style="font-size:calc(var(--k, 1) * ${f2(size)}cqw)${highlight}">${esc(text)}</span></span>`;
       }).join("");
-      return `<div class="row" style="justify-content:${justify};padding-inline-start:${pad3}cqw">${html}</div>`;
+      return `<div class="row" style="justify-content:${justify};padding-inline-start:${pad4}cqw">${html}</div>`;
     }).join("");
   },
   update(el, z, first) {
@@ -1175,8 +1218,332 @@ var grammar = {
   }
 };
 
+// src/faces/glyphs.js
+var NUMERAL_PATHS = [
+  "M13 0 C20.2 0 26 5.8 26 13 L26 18 C26 25.2 20.2 31 13 31 C5.8 31 0 25.2 0 18 L0 13 C0 5.8 5.8 0 13 0",
+  "M5 5 L15 0 L15 31",
+  "M1 8 C2 -3 25 -3 25 8.5 C25 17 1 20 1 31 L26 31",
+  "M1 5 C5 -2 24 -2.5 24 7 C24 13 19 15 11 15 C20 15 26 17 26 23 C26 33.5 5 33 0 26",
+  "M20 31 L20 0 L0 22 L27 22",
+  "M24 0 L4 0 L2 14 C9 9 26 10 26 20.5 C26 33 6 33.5 0 27",
+  "M21 0 C10 3 0 11 0 20.5 C0 27 5.8 31 13 31 C20.2 31 26 27 26 21 C26 15 20.2 12 13 12 C6 12 1 15 0 20.5",
+  "M0 0 L26 0 L9 31",
+  "M13 0 C19 0 24 2.6 24 7.2 C24 12 19 14.5 13 14.5 C7 14.5 2 12 2 7.2 C2 2.6 7 0 13 0 M13 14.5 C20.5 14.5 26 17.5 26 22.7 C26 28 20.5 31 13 31 C5.5 31 0 28 0 22.7 C0 17.5 5.5 14.5 13 14.5",
+  "M5 31 C16 28 26 20 26 10.5 C26 4 20.2 0 13 0 C5.8 0 0 4 0 10 C0 16 5.8 19 13 19 C20 19 25 16 26 10.5"
+];
+var K = 0.5523;
+var WIDTH = { I: 0, "'": 0, "-": 0.5, W: 1.45, E: 0.82, F: 0.8, L: 0.78, K: 0.95, C: 0.95 };
+var letterWidth = (ch) => WIDTH[ch] ?? 1;
+function letterPath(ch, x, y, w, h) {
+  const P = (a, b) => `${f2(x + a * w)} ${f2(y + b * h)}`;
+  const line = (...pts) => `M${pts.map(([a, b]) => P(a, b)).join(" L")}`;
+  const r = Math.min(w, h) / 2;
+  const at = (a, b) => `${f2(x + a)} ${f2(y + b)}`;
+  const q = (x1, y1, x2, y2, x3, y3) => ` C${at(x1, y1)} ${at(x2, y2)} ${at(x3, y3)}`;
+  const c = r * (1 - K);
+  switch (ch) {
+    case "C":
+      return `M${at(w, r)}${q(w, c, w - c, 0, w - r, 0)} L${at(r, 0)}${q(c, 0, 0, c, 0, r)} L${at(0, h - r)}${q(0, h - c, c, h, r, h)} L${at(w - r, h)}${q(w - c, h, w, h - c, w, h - r)}`;
+    case "E":
+      return `${line([1, 0], [0, 0], [0, 1], [1, 1])} ${line([0, 0.5], [0.86, 0.5])}`;
+    case "F":
+      return `${line([1, 0], [0, 0], [0, 1])} ${line([0, 0.5], [0.86, 0.5])}`;
+    case "G": {
+      const mid = (p0, p1, p2, p3) => (p0 + 3 * p1 + 3 * p2 + p3) / 8;
+      const sx = mid(w, w, w - c, w - r);
+      const sy = mid(r, c, 0, 0);
+      const x2 = (w + 2 * (w - c) + (w - r)) / 4;
+      const y2 = c / 4;
+      const x3 = (2 * w - c - r) / 2;
+      const bar = Math.max(h * 0.56, h - r);
+      return `M${at(sx, sy)}${q(x2, y2, x3, 0, w - r, 0)} L${at(r, 0)}${q(c, 0, 0, c, 0, r)} L${at(0, h - r)}${q(0, h - c, c, h, r, h)} L${at(w - r, h)}${q(w - c, h, w, h - c, w, h - r)} L${at(w, bar)} L${at(w * 0.58, bar)}`;
+    }
+    case "H":
+      return `${line([0, 0], [0, 1])} ${line([1, 0], [1, 1])} ${line([0, 0.5], [1, 0.5])}`;
+    case "I":
+      return line([0, 0], [0, 1]);
+    case "K":
+      return `${line([0, 0], [0, 1])} ${line([1, 0], [0, 0.6])} ${line([0.36, 0.385], [1, 1])}`;
+    case "L":
+      return line([0, 0], [0, 1], [1, 1]);
+    case "N":
+      return line([0, 1], [0, 0], [1, 1], [1, 0]);
+    case "O":
+      return `M${at(r, 0)} L${at(w - r, 0)}${q(w - c, 0, w, c, w, r)} L${at(w, h - r)}${q(w, h - c, w - c, h, w - r, h)} L${at(r, h)}${q(c, h, 0, h - c, 0, h - r)} L${at(0, r)}${q(0, c, c, 0, r, 0)} Z`;
+    case "R": {
+      const b = Math.min(w, h * 0.54) / 2;
+      const d = b * (1 - K);
+      const m = h * 0.54;
+      return `M${at(0, h)} L${at(0, 0)} L${at(w - b, 0)}${q(w - d, 0, w, d, w, b)} L${at(w, m - b)}${q(w, m - d, w - d, m, w - b, m)} L${at(0, m)} M${at(w * 0.45, m)} L${at(w, h)}`;
+    }
+    case "S": {
+      const m = h / 2;
+      const b = Math.min(w, m) / 2;
+      const d = b * (1 - K);
+      return `M${at(w, b)}${q(w, d, w - d, 0, w - b, 0)} L${at(b, 0)}${q(d, 0, 0, d, 0, b)} L${at(0, m - b)}${q(0, m - d, d, m, b, m)} L${at(w - b, m)}${q(w - d, m, w, m + d, w, m + b)} L${at(w, h - b)}${q(w, h - d, w - d, h, w - b, h)} L${at(b, h)}${q(d, h, 0, h - d, 0, h - b)}`;
+    }
+    case "T":
+      return `${line([0, 0], [1, 0])} ${line([0.5, 0], [0.5, 1])}`;
+    case "U":
+      return `M${at(0, 0)} L${at(0, h - r)}${q(0, h - c, c, h, r, h)} L${at(w - r, h)}${q(w - c, h, w, h - c, w, h - r)} L${at(w, 0)}`;
+    case "V":
+      return line([0, 0], [0.5, 1], [1, 0]);
+    case "W":
+      return line([0, 0], [0.25, 1], [0.5, 0.15], [0.75, 1], [1, 0]);
+    case "X":
+      return `${line([0, 0], [1, 1])} ${line([1, 0], [0, 1])}`;
+    case "Y":
+      return `${line([0, 0], [0.5, 0.5], [1, 0])} ${line([0.5, 0.5], [0.5, 1])}`;
+    case "'":
+      return line([0, 0], [0, 0.22]);
+    case "-":
+      return line([0, 0.5], [1, 0.5]);
+    default:
+      return "";
+  }
+}
+
+// src/faces/tiles.js
+var N = 6;
+var EDGE = 5;
+var STEP = (100 - EDGE * 2) / N;
+var GAP = 0.55;
+var SPOTS = [[13.6, 11.8], [57.2, 11.8], [13.6, 57.2], [57.2, 57.2]];
+var last = /* @__PURE__ */ new WeakMap();
+function timeDigits(el, z) {
+  const h = el.hour12 ? z.hours % 12 || 12 : z.hours;
+  return [...String(h).padStart(2, "0"), ...String(z.minutes).padStart(2, "0")].map(Number);
+}
+var spot = (r, c) => (r < N / 2 ? 0 : 2) + (c < N / 2 ? 0 : 1);
+var id = (r, c) => `t${r}-${c}`;
+var piece = (digits2, r, c) => {
+  const i = spot(r, c);
+  const [x, y] = SPOTS[i];
+  return `<g clip-path="url(#${id(r, c)})"><path class="${i < 2 ? "hh" : "mm"}" d="${NUMERAL_PATHS[digits2[i]]}" transform="translate(${x} ${y}) scale(1.12 1)" /></g>`;
+};
+var tiles = {
+  theme: "clay",
+  tickRate: () => "minute",
+  styles: (
+    /* css */
+    `
+    .v-tiles path { fill: none; stroke-width: 11.6; stroke-linejoin: round; stroke-linecap: round; }
+    .v-tiles .hh { stroke: var(--_ink); }
+    .v-tiles .mm { stroke: var(--_accent); }
+  `
+  ),
+  template(el, z) {
+    const digits2 = timeDigits(el, z);
+    last.set(el, digits2.join(""));
+    let clips = "";
+    let cells = "";
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const s = f2(STEP - GAP);
+        clips += `<clipPath id="${id(r, c)}"><rect x="${f2(EDGE + c * STEP + GAP / 2)}" y="${f2(EDGE + r * STEP + GAP / 2)}" width="${s}" height="${s}" rx="2.7" /></clipPath>`;
+        cells += `<g clip-path="url(#${id(r, c)})"><g class="slide" data-r="${r}" data-c="${c}">${piece(digits2, r, c)}</g></g>`;
+      }
+    }
+    return `<svg class="face v-tiles" viewBox="0 0 100 100" aria-hidden="true"><defs>${clips}</defs>${cells}</svg>`;
+  },
+  update(el, z, first) {
+    const digits2 = timeDigits(el, z);
+    const key = digits2.join("");
+    const before = last.get(el);
+    if (first || before === key) return;
+    last.set(el, key);
+    const old = [...before].map(Number);
+    for (const g of el.$$(".slide")) {
+      const r = Number(g.dataset.r);
+      const c = Number(g.dataset.c);
+      for (const a of g.getAnimations?.() ?? []) a.cancel();
+      if (el.reducedMotion || !g.animate) {
+        g.innerHTML = piece(digits2, r, c);
+        continue;
+      }
+      const dir = r % 2 ? 1 : -1;
+      g.innerHTML = `${piece(old, r, c)}<g transform="translate(${f2(-STEP * dir)} 0)">${piece(digits2, r, c)}</g>`;
+      const order = dir > 0 ? c : N - 1 - c;
+      const move = g.animate([{ transform: "translate(0px, 0px)" }, { transform: `translate(${f2(STEP * dir)}px, 0px)` }], {
+        duration: 950,
+        delay: r * 45 + order * 55,
+        easing: "cubic-bezier(.6, 0, .2, 1)",
+        fill: "both"
+      });
+      move.onfinish = () => {
+        g.innerHTML = piece(digits2, r, c);
+        move.cancel();
+      };
+    }
+  }
+};
+
+// src/faces/orbit.js
+var RING = 36;
+var DOT = 3.2;
+var FIG = 0.86;
+var pad3 = (n) => String(n).padStart(2, "0");
+var orbit = {
+  theme: "gallery",
+  styles: (
+    /* css */
+    `
+    :host([variant="orbit"]) { --_rim-r: 50cqw; }
+    :host([variant="orbit"]) .screen { background: var(--_surface); border-radius: 50%; }
+    :host([variant="orbit"]) .frame--none .screen { background: none; overflow: visible; }
+    :host([variant="orbit"]) :is(.frame--device, .frame--bezel, .frame--metal) :is(.plate, .rim) { display: none; }
+    .v-orbit .plate { fill: var(--_surface); filter: url(#cast); }
+    .v-orbit .rim { fill: none; stroke: var(--_ink); stroke-opacity: .12; stroke-width: 0.5; }
+    .v-orbit .far { fill: var(--_ink); }
+    .v-orbit .now { font-family: var(--_font); font-weight: 700; letter-spacing: -0.03em; fill: var(--_surface); font-variant-numeric: tabular-nums lining-nums; }
+    .v-orbit .near { fill: var(--_accent); }
+    .v-orbit .date { font-family: var(--_font); font-size: 2.8px; font-weight: 500; fill: var(--_ink); letter-spacing: 0.01em; }
+  `
+  ),
+  template(el, z) {
+    const n = names(el.locale);
+    const long = new Intl.DateTimeFormat(el.locale, { day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(z.year, z.month, z.day));
+    const date = el.flag("hide-date") ? "" : `<text class="date">${[long, n.weekdayLong[z.weekday], String(z.year)].map((t, i) => `<tspan x="36.5" y="${65.6 + i * 3.7}">${esc(t)}</tspan>`).join("")}</text>`;
+    const seconds = el.showSeconds;
+    return `<svg class="face v-orbit" viewBox="${el.frame === "none" ? "5.5 5.5 89 89" : "8 8 84 84"}" aria-hidden="true">
+      <defs><filter id="cast" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0.9" dy="1.3" stdDeviation="0.9" flood-color="#000" flood-opacity="0.32" /></filter></defs>
+      <circle class="plate" cx="50" cy="50" r="42" /><circle class="rim" cx="50" cy="50" r="41.2" />
+      ${date}
+      <g class="far-dot"><circle class="far" r="${DOT}" /><text class="now" font-size="${f2(DOT * FIG)}" text-anchor="middle"><tspan class="now-h" x="0" y="${f2(DOT * -0.09)}"></tspan><tspan class="now-m" x="0" y="${f2(DOT * 0.71)}"></tspan></text></g>
+      ${seconds ? '<g class="near-dot"><circle class="near" cx="50" cy="19.4" r="1.4" /></g>' : ""}
+      ${analogHands(el, { hour: 16.5, minute: 24.5, second: 27, tail: 5, width: 2.1, weight: 0.85, seconds: false })}</svg>`;
+  },
+  update(el, z) {
+    const a = handAngles(z, { smooth: el.tickRate === "frame" });
+    turnHands(el, { hour: a.hour, minute: a.minute });
+    const rad = a.minute * Math.PI / 180;
+    el.$(".far-dot")?.setAttribute("transform", `translate(${f2(50 + Math.sin(rad) * RING)} ${f2(50 - Math.cos(rad) * RING)})`);
+    const write = (sel, text) => {
+      const node = el.$(sel);
+      if (node && node.textContent !== text) node.textContent = text;
+    };
+    write(".now-h", el.hour12 ? String(z.hours % 12 || 12) : pad3(z.hours));
+    write(".now-m", pad3(z.minutes));
+    el.$(".near-dot")?.setAttribute("transform", `rotate(${a.second.toFixed(3)} 50 50)`);
+  }
+};
+
+// src/faces/stretch.js
+var X = 11;
+var WIDTH2 = 78;
+var TOP = 11;
+var HEIGHT = 78;
+var WEIGHT = 5;
+var GAP2 = 9;
+var TIME = 1500;
+var state = /* @__PURE__ */ new WeakMap();
+function stretchRows(hours, minutes) {
+  const h = numberWord(hours % 12 || 12).toUpperCase();
+  if (!minutes) return [h, "O'CLOCK"];
+  if (minutes < 10) return [h, "OH", numberWord(minutes).toUpperCase()];
+  return [h, ...numberWord(minutes).toUpperCase().split("-")];
+}
+function heights(rows) {
+  const share = rows.map((w, i) => (i ? 1 : 1.75) * (w.length > 6 ? 0.72 : w.length > 4 ? 0.88 : 1));
+  const total = share.reduce((a, b) => a + b, 0);
+  const free = HEIGHT - GAP2 * (rows.length - 1);
+  return share.map((s) => s / total * free);
+}
+function rowPath(word, hour, y, h) {
+  if (h < 0.05) return "";
+  const units = [...word].reduce((a, ch) => a + letterWidth(ch), 0);
+  const full = Math.min(WEIGHT, 22 / word.length);
+  const weight = Math.min(full, h * 0.3);
+  const space = full * 1.75;
+  const unit = (WIDTH2 - space * (word.length - 1)) / units;
+  let x = X;
+  const d = [...word].map((ch) => {
+    const w = letterWidth(ch) * unit;
+    const path = letterPath(ch, x, y, w, h);
+    x += w + space;
+    return path;
+  }).join(" ");
+  const fade = h < 10 ? ` opacity="${f2(h / 10)}"` : "";
+  return `<path class="r${hour ? 0 : 1}" d="${d}" stroke-width="${f2(weight)}"${fade} />`;
+}
+var layout = (rows) => heights(rows).map((h, i) => ({ word: rows[i], hour: i === 0, h }));
+function blend(from, to) {
+  const out = [];
+  for (let i = 0; i < Math.max(from.length, to.length); i++) {
+    const a = from[i];
+    const b = to[i];
+    if (a && b && a.word === b.word) out.push({ word: a.word, hour: a.hour, h: [a.h, b.h] });
+    else {
+      if (a) out.push({ word: a.word, hour: a.hour, h: [a.h, 0] });
+      if (b) out.push({ word: b.word, hour: b.hour, h: [0, b.h] });
+    }
+  }
+  return out;
+}
+function placeRows(items, t) {
+  const raw = items.map(({ h: [a, b] }) => a + (b - a) * t);
+  const shown = raw.map((h) => Math.min(1, h / 9));
+  let seen = 0;
+  const gaps = shown.map((v) => {
+    const g = GAP2 * v * Math.min(1, seen);
+    seen += v;
+    return g;
+  });
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const k = (HEIGHT - sum(gaps)) / sum(raw);
+  let y = TOP;
+  return raw.map((r, i) => {
+    y += gaps[i];
+    const row = { y, h: r * k };
+    y += r * k;
+    return row;
+  });
+}
+var draw = (items, t) => placeRows(items, t).map(({ y, h }, i) => rowPath(items[i].word, items[i].hour, y, h)).join("");
+var settled = (rows) => {
+  const l = layout(rows);
+  return draw(blend(l, l), 1);
+};
+var stretch = {
+  theme: "plum",
+  tickRate: () => "minute",
+  styles: (
+    /* css */
+    `
+    .v-stretch path { fill: none; stroke: var(--_ink); stroke-linecap: round; stroke-linejoin: round; }
+    .v-stretch .r0 { stroke: var(--_accent); }
+  `
+  ),
+  template(el, z) {
+    const rows = stretchRows(z.hours, z.minutes);
+    state.set(el, rows);
+    return `<svg class="face v-stretch" viewBox="0 0 100 100" aria-hidden="true">${settled(rows)}</svg>`;
+  },
+  update(el, z, first) {
+    const rows = stretchRows(z.hours, z.minutes);
+    const before = state.get(el);
+    if (first || !before || before.join(" ") === rows.join(" ")) return;
+    state.set(el, rows);
+    const svg = el.$(".v-stretch");
+    if (el.reducedMotion || typeof requestAnimationFrame !== "function") {
+      svg.innerHTML = settled(rows);
+      return;
+    }
+    const items = blend(layout(before), layout(rows));
+    let start;
+    const step2 = (now) => {
+      if (state.get(el) !== rows || !svg.isConnected) return;
+      start ??= now;
+      const t = Math.min(1, (now - start) / TIME);
+      svg.innerHTML = t < 1 ? draw(items, t * t * t * (t * (t * 6 - 15) + 10)) : settled(rows);
+      if (t < 1) requestAnimationFrame(step2);
+    };
+    requestAnimationFrame(step2);
+  }
+};
+
 // src/faces/index.js
-var FACES = { scatter, dots, circles, square, perimeter, grammar };
+var FACES = { scatter, dots, circles, square, perimeter, grammar, tiles, orbit, stretch };
 
 // src/tiles/clock.js
 var VARIANTS = /* @__PURE__ */ new Set(["numerals", "relief", "classic", "dual", ...Object.keys(FACES)]);
@@ -1297,6 +1664,10 @@ var BezelClock = class _BezelClock extends BezelElement {
     // Added with the 2.3 faces, and usable on any of them.
     moss: { surface: "#5E6E58", ink: "#FFFFFF", hand: "#FFFFFF", accent: "#DFFF4F", zone: "#DFFF4F" },
     rose: { surface: "#C24D5E", ink: "#160709", hand: "#160709", accent: "#FFF4EF", zone: "#FFF4EF" },
+    // Added with the 2.4 faces.
+    clay: { surface: "#1E1B1A", ink: "#F3E7D8", hand: "#F3E7D8", accent: "#FF7F50", zone: "#FF7F50" },
+    gallery: { surface: "#0C0C0D", ink: "#F5F5F3", hand: "#D9DBDE", accent: "#FF3B2F", zone: "#FF3B2F" },
+    plum: { surface: "#2A1038", ink: "#C9A9D9", hand: "#FFF1E0", accent: "#FFB38A", zone: "#FFB38A" },
     phosphor: { surface: "#060707", ink: "#9DB8AE", hand: "#9DB8AE", accent: "#E6F06A", zone: "#E6F06A" }
   };
   static styles = (
@@ -1352,7 +1723,9 @@ var BezelClock = class _BezelClock extends BezelElement {
     .v-dual .label { font-family: var(--_font); font-weight: 600; letter-spacing: 0.16em; fill: var(--_ink); fill-opacity: .55; }
     .v-dual .label .off { font-weight: 500; letter-spacing: 0.06em; fill-opacity: .75; }
     .zone .z-hour line { stroke: var(--_zone); }
-    .zone .z-hour .lp-arm, .zone .z-hour .sl-arm, .zone .sl-hub, .zone .lp-pivot, .zone .hub { fill: var(--_zone); }
+    .zone .z-hour .lp-arm, .zone .z-hour .sl-arm, .zone .sl-hub, .zone .z-hour.mn-h path, .zone .mn-hub, .zone .lp-pivot, .zone .hub { fill: var(--_zone); }
+
+    .zone .z-hour .ol-arm, .zone .z-hour .ol-stem, .zone .z-hour .mn-ring, .zone .ol-hub { stroke: var(--_zone); }
 
     :host([lume="green"]) { --_glow: var(--bezel-lume, #49F28E); }
     :host([lume="blue"]) { --_glow: var(--bezel-lume, #4AA6FF); }
@@ -1379,11 +1752,11 @@ var BezelClock = class _BezelClock extends BezelElement {
     const t = this.getAttribute("theme");
     return t && _BezelClock.themes[t] ? t : DEFAULT_THEME[this.variant];
   }
-  /** The dual face defaults to the metal frame; every other face to the black bezel. */
+  /** The dual face defaults to the metal frame; Orbit to none, a plain round clock; every other face to the black bezel. */
   get frame() {
     const f3 = this.getAttribute("frame");
     if (FRAMES.has(f3)) return f3;
-    return this.variant === "dual" ? "metal" : "device";
+    return this.variant === "dual" ? "metal" : this.variant === "orbit" ? "none" : "device";
   }
   get secondZone() {
     const tz = this.getAttribute("second-timezone");
@@ -1684,9 +2057,175 @@ function parseMonth(value) {
   return { year: Number(m[1]), month };
 }
 
+// src/core/special-days.js
+function easter(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return [Math.floor(n / 31) - 1, n % 31 + 1];
+}
+var nth = (n, weekday, month) => (year) => {
+  if (n > 0) return [month, 1 + (weekday - new Date(Date.UTC(year, month, 1)).getUTCDay() + 7) % 7 + (n - 1) * 7];
+  const last2 = daysInMonth(year, month);
+  return [month, last2 - (new Date(Date.UTC(year, month, last2)).getUTCDay() - weekday + 7) % 7];
+};
+var on = (month, day) => () => [month, day];
+var fromEaster = (days) => (year) => {
+  const [m, d] = easter(year);
+  const date = new Date(Date.UTC(year, m, d + days));
+  return [date.getUTCMonth(), date.getUTCDate()];
+};
+var SHARED = [
+  ["New Year's Day", on(0, 1)],
+  ["Valentine's Day", on(1, 14)],
+  ["St Patrick's Day", on(2, 17)],
+  ["Good Friday", fromEaster(-2)],
+  ["Easter Sunday", fromEaster(0)],
+  ["Father's Day", nth(3, 0, 5)],
+  ["Halloween", on(9, 31)],
+  ["Christmas Eve", on(11, 24)],
+  ["Christmas Day", on(11, 25)],
+  ["New Year's Eve", on(11, 31)]
+];
+var DAYS2 = {
+  uk: [
+    ...SHARED,
+    ["Mother's Day", fromEaster(-21)],
+    ["Easter Monday", fromEaster(1)],
+    ["Early May bank holiday", nth(1, 1, 4)],
+    ["Spring bank holiday", nth(-1, 1, 4)],
+    ["Summer bank holiday", nth(-1, 1, 7)],
+    ["Bonfire Night", on(10, 5)],
+    ["Remembrance Sunday", nth(2, 0, 10)],
+    ["Boxing Day", on(11, 26)]
+  ],
+  us: [
+    ...SHARED,
+    ["Martin Luther King Jr. Day", nth(3, 1, 0)],
+    ["Presidents' Day", nth(3, 1, 1)],
+    ["Mother's Day", nth(2, 0, 4)],
+    ["Memorial Day", nth(-1, 1, 4)],
+    ["Juneteenth", on(5, 19)],
+    ["Independence Day", on(6, 4)],
+    ["Labor Day", nth(1, 1, 8)],
+    ["Columbus Day and Indigenous Peoples' Day", nth(2, 1, 9)],
+    ["Veterans Day", on(10, 11)],
+    ["Thanksgiving", nth(4, 4, 10)]
+  ]
+};
+var REGIONS = { uk: "United Kingdom", us: "United States" };
+function parseRegions(value) {
+  const asked = String(value ?? "").toLowerCase().split(/[\s,]+/);
+  return Object.keys(REGIONS).filter((r) => asked.includes(r));
+}
+function specialDays(year, month, regions) {
+  const out = /* @__PURE__ */ new Map();
+  for (const region of regions) {
+    for (const [name, rule] of DAYS2[region]) {
+      const [m, d] = rule(year);
+      if (m !== month) continue;
+      const list = out.get(d) ?? out.set(d, []).get(d);
+      const same = list.find((x) => x.name === name);
+      if (same) same.regions.push(region);
+      else list.push({ name, regions: [region] });
+    }
+  }
+  return out;
+}
+
+// src/core/day-notes.js
+var NOTES_CSS = (
+  /* css */
+  `
+  .day-btn { all: unset; position: relative; cursor: pointer; }
+  .day-btn:focus-visible { outline: 0.6cqw solid var(--_accent); outline-offset: 0.3cqw; border-radius: 50%; }
+  .day-btn::after { content: ""; position: absolute; border-radius: 50%; background: var(--_accent); inline-size: var(--dot); aspect-ratio: 1; }
+  .note { position: absolute; z-index: 20; left: 0; inline-size: max-content; max-inline-size: calc(100% - 2 * var(--note-in)); padding: 3cqw 4cqw; border-radius: 4cqw; background: var(--_ink); color: var(--_surface);
+    box-shadow: 0 2cqw 6cqw -1cqw rgba(0,0,0,.4); font-size: var(--note-fs); line-height: 1.25; font-weight: 650; letter-spacing: 0; transform-origin: var(--ox) var(--oy); animation: note .22s cubic-bezier(.2, 1.2, .4, 1); }
+  .note[hidden] { display: none; }
+  .note small { display: block; font-size: .74em; font-weight: 500; opacity: .8; }
+  .note p { margin: 0; } .note p + p { margin-block-start: 1.4cqw; }
+  .note::before { content: ""; position: absolute; left: calc(var(--ox) - 1.4cqw); inline-size: 2.8cqw; aspect-ratio: 1; background: inherit; rotate: 45deg; }
+  .note.below::before { inset-block-start: -1.2cqw; } .note.above::before { inset-block-end: -1.2cqw; }
+  @keyframes note { from { opacity: 0; scale: .6; } }
+`
+);
+var dayLabel = (date, list) => `${date}: ${list.map((d) => d.name).join(", ")}`;
+function bindNotes(el, days, regions) {
+  const root = el.shadowRoot;
+  const note = root.querySelector(".note");
+  if (!note) return;
+  const area = note.parentElement;
+  let open = null;
+  let pinned = false;
+  let timer = 0;
+  const close = () => {
+    clearTimeout(timer);
+    pinned = false;
+    open?.setAttribute("aria-expanded", "false");
+    open = null;
+    note.hidden = true;
+  };
+  const show = (btn) => {
+    const list = days.get(Number(btn.dataset.day)) ?? [];
+    note.innerHTML = list.map((d) => `<p>${esc(d.name)}<small>${regions.length > 1 ? d.regions.map((r) => REGIONS[r]).join(" and ") + " \xB7 " : ""}${esc(btn.dataset.date)}</small></p>`).join("");
+    note.hidden = false;
+    const a = area.getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    const below = b.top + b.height / 2 < a.top + a.height / 2;
+    const mid = b.left + b.width / 2 - a.left;
+    const margin = a.width * 0.07;
+    const left = Math.min(Math.max(mid - note.offsetWidth / 2, margin), a.width - margin - note.offsetWidth);
+    note.style.left = `${left}px`;
+    note.className = `note ${below ? "below" : "above"}`;
+    note.style.setProperty("--ox", `${mid - left}px`);
+    note.style.setProperty("--oy", below ? "0%" : "100%");
+    const gap = a.width * 0.025;
+    note.style.top = `${below ? b.bottom - a.top + gap : b.top - a.top - note.offsetHeight - gap}px`;
+    btn.setAttribute("aria-expanded", "true");
+    open = btn;
+  };
+  area.addEventListener("click", (e) => {
+    const btn = e.target.closest?.(".day-btn");
+    const again = pinned && btn === open;
+    if (!btn && e.target.closest?.(".note")) return;
+    close();
+    if (btn && !again) {
+      show(btn);
+      pinned = true;
+    }
+  });
+  area.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse" || pinned) return;
+    clearTimeout(timer);
+    const btn = e.target.closest?.(".day-btn");
+    if (btn && btn !== open) {
+      close();
+      show(btn);
+    } else if (!btn && open && !e.target.closest?.(".note")) {
+      timer = setTimeout(close, 160);
+    }
+  });
+  area.addEventListener("pointerleave", () => {
+    if (!pinned && open) timer = setTimeout(close, 160);
+  });
+  area.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && open) {
+      close();
+    }
+  });
+  area.addEventListener("focusout", (e) => {
+    if (open && !area.contains(e.relatedTarget)) close();
+  });
+}
+
 // src/tiles/calendar.js
 var BezelCalendar = class extends BezelElement {
-  static attributes = ["week-start", "month", "hide-time", "hide-backdrop"];
+  static attributes = ["week-start", "month", "hide-time", "hide-backdrop", "special-days"];
   static defaultTheme = "snow";
   static themes = {
     snow: { surface: "#FBFBFD", ink: "#1F3E8C", accent: "#E5484D", today: "#121A33", muted: "#B9C0D2" },
@@ -1714,6 +2253,11 @@ var BezelCalendar = class extends BezelElement {
     .d span { display: grid; place-items: center; inline-size: 9.4cqw; aspect-ratio: 1; border-radius: 50%; }
     .d.out { color: var(--_muted); }
     .d.today span { background: var(--_today); color: var(--_surface); box-shadow: 0 0.6cqw 1.6cqw -0.4cqw color-mix(in srgb, var(--_today), transparent 40%); }
+    ${NOTES_CSS}
+    .cal { --dot: 1.3cqw; --note-in: 7cqw; --note-fs: 4.6cqw; }
+    .d .day-btn { display: grid; place-items: center; inline-size: 9.4cqw; aspect-ratio: 1; border-radius: 50%; }
+    .d .day-btn::after { inset-block-end: 0.5cqw; }
+    .d.today .day-btn { background: var(--_today); color: var(--_surface); }
     .backdrop {
       position: absolute; inset: 0; z-index: 0;
       display: grid; place-items: center;
@@ -1737,11 +2281,16 @@ var BezelCalendar = class extends BezelElement {
     const weekStart = parseWeekStart(this.getAttribute("week-start"), this.locale);
     const n = names(this.locale);
     const isCurrent = year === z.year && month === z.month;
+    const regions = parseRegions(this.getAttribute("special-days"));
+    const special = specialDays(year, month, regions);
+    const longDate = (day) => new Intl.DateTimeFormat(this.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(year, month, day));
+    const button = (day) => `<button type="button" class="day-btn" data-day="${day}" data-date="${esc(longDate(day))}" aria-expanded="false" aria-label="${esc(dayLabel(longDate(day), special.get(day)))}">${day}</button>`;
+    const quiet = regions.length ? "" : ' aria-hidden="true"';
     const dows = weekdayOrder(weekStart).map((d) => `<div class="dow">${esc(n.weekdayNarrow[d])}</div>`).join("");
     const weeks = monthGrid(year, month, { weekStart, fixedRows: true }).map(
       (w) => w.map((c) => {
         const today = c.inMonth && isCurrent && c.day === z.day;
-        return `<div class="d${c.inMonth ? "" : " out"}${today ? " today" : ""}"><span>${c.day}</span></div>`;
+        return `<div class="d${c.inMonth ? "" : " out"}${today ? " today" : ""}">${c.inMonth && special.has(c.day) ? button(c.day) : `<span${regions.length ? ' aria-hidden="true"' : ""}>${c.day}</span>`}</div>`;
       }).join("")
     ).map((r) => `<div class="row">${r}</div>`).join("");
     const monthLabel = new Intl.DateTimeFormat(this.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
@@ -1749,13 +2298,26 @@ var BezelCalendar = class extends BezelElement {
     );
     return `
       ${this.flag("hide-backdrop") || !isCurrent ? "" : `<div class="backdrop" aria-hidden="true"${z.day > 9 ? ' style="--bd-size:66cqw;--bd-opacity:.16"' : ""}>${z.day}</div>`}
-      <div class="cal" aria-hidden="true">
+      <div class="cal"${quiet}>
         <div class="head"><span>${esc(monthLabel)}</span>${this.flag("hide-time") ? "" : '<span class="time"></span>'}</div>
         <div class="row">${dows}</div>
-        <div class="grid">${weeks}</div>
+        <div class="grid">${weeks}</div>${regions.length ? '<div class="note" role="status" hidden></div>' : ""}
       </div>`;
   }
-  update(z) {
+  /** With special days on, the tile holds buttons, so it can't be a single image to a screen reader. */
+  #notes(z) {
+    const { year, month } = this.#shown(z);
+    const regions = parseRegions(this.getAttribute("special-days"));
+    const role = this.getAttribute("role");
+    if (regions.length ? role === "img" : role === "group") this.setAttribute("role", regions.length ? "group" : "img");
+    if (regions.length) bindNotes(this, specialDays(year, month, regions), regions);
+  }
+  #shown(z) {
+    const pinned = parseMonth(this.getAttribute("month"));
+    return { year: pinned?.year ?? z.year, month: pinned?.month ?? z.month };
+  }
+  update(z, first) {
+    if (first) this.#notes(z);
     const t = this.$(".time");
     if (t) {
       const text = formatClock(z.hours, z.minutes, this.hour12);
@@ -2078,7 +2640,7 @@ var WeatherSource = class {
   }
   async load() {
     this.stop();
-    const id = ++this.#request;
+    const id2 = ++this.#request;
     const h = this.#host;
     const data = await resolveAndFetch({
       latitude: h.getAttribute("latitude"),
@@ -2086,7 +2648,7 @@ var WeatherSource = class {
       location: h.getAttribute("location"),
       units: this.units
     });
-    if (id !== this.#request || this.#manual) return;
+    if (id2 !== this.#request || this.#manual) return;
     this.data = data;
     h.invalidate();
     h.dispatchEvent(new CustomEvent("bezel-weather", { detail: data, bubbles: true, composed: true }));
@@ -2854,9 +3416,10 @@ var BezelGlance = class extends BezelElement {
     .dial .h line.w { stroke-width: 3.6; }
     .dial .sc line { stroke: var(--_accent); stroke-width: .9; }
     .dial .hub { fill: var(--_hand); } .dial .pin { fill: var(--_accent); }
-    .dial .h, .dial .lp, .dial .lp-sec, .dial .sl, .dial .sl-sec { filter: drop-shadow(0 .4px .5px rgba(0,0,0,.2)); }
+    .dial .h, .dial .lp, .dial .lp-sec, .dial .sl, .dial .sl-sec, .dial .ol, .dial .ol-sec, .dial .mn-h { filter: drop-shadow(0 .4px .5px rgba(0,0,0,.2)); }
     ${HANDS_CSS}
     .dial .sl-sec line { stroke-width: .42; }
+    .dial .ol-hub { fill: var(--_soft); }
     .dial .sl-pin { fill: var(--_soft); }
 
     .agenda { display: grid; align-content: end; gap: 2.2cqw; min-inline-size: 0; }
@@ -2939,12 +3502,12 @@ var BezelGlance = class extends BezelElement {
     }
     const url = this.getAttribute("ics");
     if (!url) return;
-    const id = ++this.#icsRequest;
+    const id2 = ++this.#icsRequest;
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
-      if (id !== this.#icsRequest) return;
+      if (id2 !== this.#icsRequest) return;
       this.#rawEvents = parseICS(text, { timeZone: this.timeZone });
       this.invalidate();
     } catch (err) {
@@ -3032,7 +3595,7 @@ define("bezel-glance", BezelGlance);
 
 // src/tiles/poster.js
 var BezelPoster = class extends BezelElement {
-  static attributes = ["week-start", "month", "no-highlight"];
+  static attributes = ["week-start", "month", "no-highlight", "special-days"];
   static defaultFrame = "none";
   static defaultTheme = "noir";
   static themes = {
@@ -3056,6 +3619,11 @@ var BezelPoster = class extends BezelElement {
     .c { font-size: var(--fs); font-weight: 700; line-height: .84; letter-spacing: -0.05em; align-self: end; white-space: nowrap;
          font-variant-numeric: lining-nums proportional-nums; font-feature-settings: "lnum" 1, "pnum" 1; }
     .c.h { letter-spacing: -0.02em; }
+    ${NOTES_CSS}
+    .p { --dot: 1.1cqw; --note-in: 7cqw; --note-fs: 2.7cqw; }
+    .p .note { padding: 1.8cqw 2.4cqw; border-radius: 2cqw; }
+    .c .day-btn::after { inset-inline-start: 50%; translate: -50% 0; inset-block-start: 0.86em; }
+    .c .day-btn:focus-visible { border-radius: 0.08em; }
     .c.today { color: var(--_accent); }
   `
   );
@@ -3072,19 +3640,39 @@ var BezelPoster = class extends BezelElement {
     const rows = weeks.length + 1;
     const highlight = !this.flag("no-highlight") && year === z.year && month === z.month;
     const fs = `min(calc(100cqh / ${rows} * 1.08), 12cqw)`;
+    const regions = parseRegions(this.getAttribute("special-days"));
+    const special = specialDays(year, month, regions);
+    const longDate = (day) => new Intl.DateTimeFormat(this.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(Date.UTC(year, month, day));
+    const button = (day) => `<button type="button" class="day-btn" data-day="${day}" data-date="${esc(longDate(day))}" aria-expanded="false" aria-label="${esc(dayLabel(longDate(day), special.get(day)))}">${day}</button>`;
+    const quiet = regions.length ? "" : ' aria-hidden="true"';
     const cols = weekdayOrder(weekStart).map((dow, ci) => {
       const head = `<span class="c h">${esc(n.weekdayNarrow[dow])}</span>`;
       const cells = weeks.map((w) => {
         const c = w[ci];
         if (!c) return '<span class="c"></span>';
-        return `<span class="c${highlight && c.day === z.day ? " today" : ""}">${c.day}</span>`;
+        return `<span class="c${highlight && c.day === z.day ? " today" : ""}">${special.has(c.day) ? button(c.day) : c.day}</span>`;
       }).join("");
       return `<div class="col">${head}${cells}</div>`;
     }).join("");
-    return `<div class="p" style="--rows:${rows};--fs:${fs}" aria-hidden="true">
+    return `<div class="p" style="--rows:${rows};--fs:${fs}"${quiet}>
       <div class="title">${year} ${esc(n.monthLong[month])}</div>
-      <div class="cols">${cols}</div>
+      <div class="cols">${cols}</div>${regions.length ? '<div class="note" role="status" hidden></div>' : ""}
     </div>`;
+  }
+  /** With special days on, the tile holds buttons, so it can't be a single image to a screen reader. */
+  #notes(z) {
+    const { year, month } = this.#shown(z);
+    const regions = parseRegions(this.getAttribute("special-days"));
+    const role = this.getAttribute("role");
+    if (regions.length ? role === "img" : role === "group") this.setAttribute("role", regions.length ? "group" : "img");
+    if (regions.length) bindNotes(this, specialDays(year, month, regions), regions);
+  }
+  #shown(z) {
+    const pinned = parseMonth(this.getAttribute("month"));
+    return { year: pinned?.year ?? z.year, month: pinned?.month ?? z.month };
+  }
+  update(z, first) {
+    if (first) this.#notes(z);
   }
   describe(z) {
     const pinned = parseMonth(this.getAttribute("month"));
@@ -3097,7 +3685,7 @@ var BezelPoster = class extends BezelElement {
 define("bezel-poster", BezelPoster);
 
 // src/index.js
-var version = "2.3.0";
+var version = "2.4.0";
 export {
   BezelCalendar,
   BezelClock,

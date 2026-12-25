@@ -13,5 +13,8 @@ import { circles } from './circles.js';
 import { square } from './square.js';
 import { perimeter } from './perimeter.js';
 import { grammar } from './grammar.js';
+import { tiles } from './tiles.js';
+import { orbit } from './orbit.js';
+import { stretch } from './stretch.js';
 
-export const FACES = { scatter, dots, circles, square, perimeter, grammar };
+export const FACES = { scatter, dots, circles, square, perimeter, grammar, tiles, orbit, stretch };

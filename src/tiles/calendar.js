@@ -2,6 +2,8 @@ import { BezelElement, define } from '../core/element.js';
 import { names, parseWeekStart, formatClock } from '../core/time.js';
 import { monthGrid, weekdayOrder, parseMonth } from '../core/calendar.js';
 import { esc } from '../core/frame.js';
+import { parseRegions, specialDays } from '../core/special-days.js';
+import { NOTES_CSS, dayLabel, bindNotes } from '../core/day-notes.js';
 
 /**
  * <bezel-calendar>
@@ -12,9 +14,10 @@ import { esc } from '../core/frame.js';
  *   month          YYYY-MM to pin a month (default: current)
  *   hide-time      hide the time in the header
  *   hide-backdrop  hide the giant day numeral behind the grid
+ *   special-days   uk | us | "uk us": a dot under each special day; click it for its name (off by default)
  */
 class BezelCalendar extends BezelElement {
-  static attributes = ['week-start', 'month', 'hide-time', 'hide-backdrop'];
+  static attributes = ['week-start', 'month', 'hide-time', 'hide-backdrop', 'special-days'];
   static defaultTheme = 'snow';
   static themes = {
     snow: { surface: '#FBFBFD', ink: '#1F3E8C', accent: '#E5484D', today: '#121A33', muted: '#B9C0D2' },
@@ -41,6 +44,11 @@ class BezelCalendar extends BezelElement {
     .d span { display: grid; place-items: center; inline-size: 9.4cqw; aspect-ratio: 1; border-radius: 50%; }
     .d.out { color: var(--_muted); }
     .d.today span { background: var(--_today); color: var(--_surface); box-shadow: 0 0.6cqw 1.6cqw -0.4cqw color-mix(in srgb, var(--_today), transparent 40%); }
+    ${NOTES_CSS}
+    .cal { --dot: 1.3cqw; --note-in: 7cqw; --note-fs: 4.6cqw; }
+    .d .day-btn { display: grid; place-items: center; inline-size: 9.4cqw; aspect-ratio: 1; border-radius: 50%; }
+    .d .day-btn::after { inset-block-end: 0.5cqw; }
+    .d.today .day-btn { background: var(--_today); color: var(--_surface); }
     .backdrop {
       position: absolute; inset: 0; z-index: 0;
       display: grid; place-items: center;
@@ -66,6 +74,12 @@ class BezelCalendar extends BezelElement {
     const n = names(this.locale);
     const isCurrent = year === z.year && month === z.month;
 
+    const regions = parseRegions(this.getAttribute('special-days'));
+    const special = specialDays(year, month, regions);
+    const longDate = (day) => new Intl.DateTimeFormat(this.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(Date.UTC(year, month, day));
+    const button = (day) => `<button type="button" class="day-btn" data-day="${day}" data-date="${esc(longDate(day))}" aria-expanded="false" aria-label="${esc(dayLabel(longDate(day), special.get(day)))}">${day}</button>`;
+    const quiet = regions.length ? '' : ' aria-hidden="true"';
+
     const dows = weekdayOrder(weekStart)
       .map((d) => `<div class="dow">${esc(n.weekdayNarrow[d])}</div>`)
       .join('');
@@ -75,7 +89,7 @@ class BezelCalendar extends BezelElement {
         w
           .map((c) => {
             const today = c.inMonth && isCurrent && c.day === z.day;
-            return `<div class="d${c.inMonth ? '' : ' out'}${today ? ' today' : ''}"><span>${c.day}</span></div>`;
+            return `<div class="d${c.inMonth ? '' : ' out'}${today ? ' today' : ''}">${c.inMonth && special.has(c.day) ? button(c.day) : `<span${regions.length ? ' aria-hidden="true"' : ''}>${c.day}</span>`}</div>`;
           })
           .join(''),
       )
@@ -88,14 +102,29 @@ class BezelCalendar extends BezelElement {
 
     return `
       ${this.flag('hide-backdrop') || !isCurrent ? '' : `<div class="backdrop" aria-hidden="true"${z.day > 9 ? ' style="--bd-size:66cqw;--bd-opacity:.16"' : ''}>${z.day}</div>`}
-      <div class="cal" aria-hidden="true">
+      <div class="cal"${quiet}>
         <div class="head"><span>${esc(monthLabel)}</span>${this.flag('hide-time') ? '' : '<span class="time"></span>'}</div>
         <div class="row">${dows}</div>
-        <div class="grid">${weeks}</div>
+        <div class="grid">${weeks}</div>${regions.length ? '<div class="note" role="status" hidden></div>' : ''}
       </div>`;
   }
 
-  update(z) {
+  /** With special days on, the tile holds buttons, so it can't be a single image to a screen reader. */
+  #notes(z) {
+    const { year, month } = this.#shown(z);
+    const regions = parseRegions(this.getAttribute('special-days'));
+    const role = this.getAttribute('role');
+    if (regions.length ? role === 'img' : role === 'group') this.setAttribute('role', regions.length ? 'group' : 'img');
+    if (regions.length) bindNotes(this, specialDays(year, month, regions), regions);
+  }
+
+  #shown(z) {
+    const pinned = parseMonth(this.getAttribute('month'));
+    return { year: pinned?.year ?? z.year, month: pinned?.month ?? z.month };
+  }
+
+  update(z, first) {
+    if (first) this.#notes(z);
     const t = this.$('.time');
     if (t) {
       const text = formatClock(z.hours, z.minutes, this.hour12);

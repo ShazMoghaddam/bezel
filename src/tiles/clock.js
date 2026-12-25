@@ -12,7 +12,7 @@ export { numeral };
  *
  * Attributes
  *   variant          numerals | relief | classic | dual | scatter | dots | circles | square | perimeter | grammar
- *                    (default numerals; the last six live in src/faces/)
+ *                    | tiles | orbit | stretch   (default numerals; from scatter on, they live in src/faces/)
  *   numerals         western | roman | persian      (default western)
  *                    dots and circles also take none (dots: none by default)
  *   palette          dots, circles, scatter, grammar: vibrant | neon | pastel | subtle | spring | summer | autumn | winter
@@ -34,7 +34,7 @@ export { numeral };
  *   hide-seconds     hide the seconds hand
  *   hide-date        hide the date label
  *   sweep            smooth | tick   (default smooth; tick steps once a second)
- *   hands            modern | lollipop | slender   (default modern)
+ *   hands            modern | lollipop | slender | outline | moon   (default modern)
  *
  * The dual face is landscape (3:2) with two overlapping dials: Roman numerals on the
  * left, Arabic on the right. It defaults to the metal frame.
@@ -151,6 +151,10 @@ class BezelClock extends BezelElement {
     // Added with the 2.3 faces, and usable on any of them.
     moss: { surface: '#5E6E58', ink: '#FFFFFF', hand: '#FFFFFF', accent: '#DFFF4F', zone: '#DFFF4F' },
     rose: { surface: '#C24D5E', ink: '#160709', hand: '#160709', accent: '#FFF4EF', zone: '#FFF4EF' },
+    // Added with the 2.4 faces.
+    clay: { surface: '#1E1B1A', ink: '#F3E7D8', hand: '#F3E7D8', accent: '#FF7F50', zone: '#FF7F50' },
+    gallery: { surface: '#0C0C0D', ink: '#F5F5F3', hand: '#D9DBDE', accent: '#FF3B2F', zone: '#FF3B2F' },
+    plum: { surface: '#2A1038', ink: '#C9A9D9', hand: '#FFF1E0', accent: '#FFB38A', zone: '#FFB38A' },
     phosphor: { surface: '#060707', ink: '#9DB8AE', hand: '#9DB8AE', accent: '#E6F06A', zone: '#E6F06A' },
   };
 
@@ -205,7 +209,9 @@ class BezelClock extends BezelElement {
     .v-dual .label { font-family: var(--_font); font-weight: 600; letter-spacing: 0.16em; fill: var(--_ink); fill-opacity: .55; }
     .v-dual .label .off { font-weight: 500; letter-spacing: 0.06em; fill-opacity: .75; }
     .zone .z-hour line { stroke: var(--_zone); }
-    .zone .z-hour .lp-arm, .zone .z-hour .sl-arm, .zone .sl-hub, .zone .lp-pivot, .zone .hub { fill: var(--_zone); }
+    .zone .z-hour .lp-arm, .zone .z-hour .sl-arm, .zone .sl-hub, .zone .z-hour.mn-h path, .zone .mn-hub, .zone .lp-pivot, .zone .hub { fill: var(--_zone); }
+
+    .zone .z-hour .ol-arm, .zone .z-hour .ol-stem, .zone .z-hour .mn-ring, .zone .ol-hub { stroke: var(--_zone); }
 
     :host([lume="green"]) { --_glow: var(--bezel-lume, #49F28E); }
     :host([lume="blue"]) { --_glow: var(--bezel-lume, #4AA6FF); }
@@ -236,11 +242,11 @@ class BezelClock extends BezelElement {
     return t && BezelClock.themes[t] ? t : DEFAULT_THEME[this.variant];
   }
 
-  /** The dual face defaults to the metal frame; every other face to the black bezel. */
+  /** The dual face defaults to the metal frame; Orbit to none, a plain round clock; every other face to the black bezel. */
   get frame() {
     const f = this.getAttribute('frame');
     if (FRAMES.has(f)) return f;
-    return this.variant === 'dual' ? 'metal' : 'device';
+    return this.variant === 'dual' ? 'metal' : this.variant === 'orbit' ? 'none' : 'device';
   }
 
   get secondZone() {

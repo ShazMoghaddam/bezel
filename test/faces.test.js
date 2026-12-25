@@ -1,4 +1,4 @@
-// The 2.3 clock faces (Scatter, Dots, Circles, Square, Perimeter, Grammar) and the shared palettes.
+// The clock faces in src/faces/ and the shared palettes.
 import { test, before, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
@@ -35,10 +35,10 @@ function mount(html) {
   return host.firstElementChild;
 }
 
-const FACES = ['scatter', 'dots', 'circles', 'square', 'perimeter', 'grammar'];
+const FACES = ['scatter', 'dots', 'circles', 'square', 'perimeter', 'grammar', 'tiles', 'orbit', 'stretch'];
 
 test('every new face renders, labels itself and takes its own default theme', async () => {
-  const themes = { scatter: 'moss', dots: 'porcelain', circles: 'porcelain', square: 'rose', perimeter: 'phosphor', grammar: 'graphite' };
+  const themes = { scatter: 'moss', dots: 'porcelain', circles: 'porcelain', square: 'rose', perimeter: 'phosphor', grammar: 'graphite', tiles: 'clay', orbit: 'gallery', stretch: 'plum' };
   for (const variant of FACES) {
     const el = mount(`<bezel-clock variant="${variant}" timezone="Europe/London" locale="en-GB"></bezel-clock>`);
     await flush();
@@ -115,9 +115,9 @@ test('scatter: the time in digits, and a seeded tumble that holds still', async 
   await flush();
   const z = el.now();
   const now = el.shadowRoot.querySelector('.now').textContent;
-  assert.equal(now, `${String(z.hours).padStart(2, '0')}${String(z.minutes).padStart(2, '0')}`);
+  assert.equal(now, `${String(z.hours).padStart(2, '0')}:${String(z.minutes).padStart(2, '0')}`);
   const layout = el.shadowRoot.querySelector('.n').getAttribute('transform');
-  assert.equal(el.shadowRoot.querySelectorAll('.n').length, 26);
+  assert.ok(el.shadowRoot.querySelectorAll('.n').length >= 30, 'a full tumble');
   el.setAttribute('theme', 'onyx'); // re-renders with the same seed
   await flush();
   assert.equal(el.shadowRoot.querySelector('.n').getAttribute('transform'), layout);
@@ -224,4 +224,91 @@ test('the new faces drop settings they do not use', async () => {
   assert.equal(el.shadowRoot.querySelector('.sl'), null);
   assert.equal(el.tickRate, 'minute');
   el.remove();
+});
+
+test('scatter: the colon blinks once a second, and holds still with reduced motion', async () => {
+  const el = mount('<bezel-clock variant="scatter"></bezel-clock>');
+  await flush();
+  const opacity = (seconds) => {
+    el.update({ ...el.now(), seconds }, false);
+    return el.shadowRoot.querySelector('.colon').getAttribute('style');
+  };
+  assert.match(opacity(10), /opacity:1$/);
+  assert.match(opacity(11), /opacity:0\.12$/);
+  Object.defineProperty(el, 'reducedMotion', { value: true });
+  assert.match(opacity(11), /opacity:1$/);
+  el.remove();
+});
+
+test('faces with something in the corners draw in as the corners get rounder', async () => {
+  for (const variant of ['circles', 'dots', 'square']) {
+    const el = mount(`<bezel-clock variant="${variant}"></bezel-clock>`);
+    await flush();
+    const css = el.shadowRoot.querySelector('style').textContent;
+    assert.match(css, new RegExp(`\\.v-${variant} \\{ inset: var\\(--_in\\);.*--_in: max\\(0cqw, calc\\(\\(var\\(--_rim-r\\)`), variant);
+    el.remove();
+  }
+});
+
+test('tiles: 36 tiles, each showing its own digit, in 12 or 24 hours', async () => {
+  const { timeDigits } = await import('../src/faces/tiles.js');
+  const z = { hours: 16, minutes: 5 };
+  assert.deepEqual(timeDigits({ hour12: false }, z), [1, 6, 0, 5]);
+  assert.deepEqual(timeDigits({ hour12: true }, z), [0, 4, 0, 5]);
+  assert.deepEqual(timeDigits({ hour12: true }, { hours: 0, minutes: 30 }), [1, 2, 3, 0]);
+  const el = mount('<bezel-clock variant="tiles" hour-cycle="24"></bezel-clock>');
+  await flush();
+  const { NUMERAL_PATHS } = await import('../src/faces/glyphs.js');
+  el.update({ ...el.now(), hours: 23, minutes: 47 }, false);
+  const shown = [...el.shadowRoot.querySelectorAll('.slide')];
+  assert.equal(shown.length, 36);
+  const digit = (g) => NUMERAL_PATHS.indexOf(g.querySelector('path').getAttribute('d'));
+  assert.deepEqual([shown[0], shown[5], shown[30], shown[35]].map(digit), [2, 3, 4, 7]);
+  el.remove();
+});
+
+test('orbit: a plain round clock with the time in its white circle', async () => {
+  const el = mount('<bezel-clock variant="orbit" hour-cycle="24"></bezel-clock>');
+  await flush();
+  const root = el.shadowRoot;
+  assert.ok(root.querySelector('.frame--none'), 'no frame by default');
+  const at = (hours, minutes) => {
+    el.update({ ...el.now(), hours, minutes, seconds: 0, millis: 0 }, false);
+    return [root.querySelector('.now-h').textContent, root.querySelector('.now-m').textContent, root.querySelector('.far-dot').getAttribute('transform')];
+  };
+  assert.deepEqual(at(9, 0), ['09', '00', 'translate(50 14)']);
+  assert.deepEqual(at(16, 15), ['16', '15', 'translate(86 50)']);
+  assert.equal(root.querySelector('.second'), null, 'the red dot stands in for the seconds hand');
+  el.setAttribute('hour-cycle', '12');
+  el.setAttribute('frame', 'metal');
+  el.setAttribute('hide-seconds', '');
+  await flush();
+  assert.equal(at(16, 15)[0], '4');
+  assert.ok(root.querySelector('.frame--metal'));
+  assert.equal(root.querySelector('.near-dot'), null);
+  el.remove();
+});
+
+test('stretch: the right words, and rows that never overlap while they change', async () => {
+  const { stretchRows, blend, placeRows } = await import('../src/faces/stretch.js');
+  assert.deepEqual(stretchRows(10, 0), ['TEN', "O'CLOCK"]);
+  assert.deepEqual(stretchRows(0, 7), ['TWELVE', 'OH', 'SEVEN']);
+  assert.deepEqual(stretchRows(13, 21), ['ONE', 'TWENTY', 'ONE']);
+  assert.deepEqual(stretchRows(23, 40), ['ELEVEN', 'FORTY']);
+  const layout = (words) => words.map((word, i) => ({ word, hour: !i, h: (78 - 9 * (words.length - 1)) / words.length }));
+  const items = blend(layout(['TEN', 'FIFTY', 'NINE']), layout(['ELEVEN', "O'CLOCK"]));
+  for (let t = 0; t <= 1; t += 0.05) {
+    const rows = placeRows(items, t);
+    rows.forEach((r, i) => i && assert.ok(r.y >= rows[i - 1].y + rows[i - 1].h - 1e-9, `row ${i} at ${t}`));
+    const end = rows.at(-1);
+    assert.ok(Math.abs(end.y + end.h - 89) < 1e-6, 'the words fill the screen throughout');
+  }
+});
+
+test('every letter the Stretch face needs is drawn', async () => {
+  const { letterPath } = await import('../src/faces/glyphs.js');
+  const { stretchRows } = await import('../src/faces/stretch.js');
+  const letters = new Set();
+  for (let h = 0; h < 12; h++) for (let m = 0; m < 60; m++) for (const ch of stretchRows(h, m).join('')) letters.add(ch);
+  for (const ch of letters) assert.match(letterPath(ch, 0, 0, 10, 20), /^M/, ch);
 });

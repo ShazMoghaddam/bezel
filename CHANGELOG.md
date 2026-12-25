@@ -1,6 +1,32 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 (2026-12-25)
+
+Three new clock faces, two hand designs, special days on the calendars, and a fix for corners that cut things off.
+
+### Added
+
+- **Three new faces** on `<bezel-clock>`:
+  - **Tiles:** the time in chunky numerals cut into rounded tiles, which slide when the minute changes.
+  - **Orbit:** a plain round clock with no frame. A small white circle carries the time round the rim in step with the minute hand, and a red dot laps the dial once a minute. `frame` adds a round black or metal rim.
+  - **Stretch:** the time in tall words that always fill the screen, with the old word folding away as the new one grows in.
+- **Two hand designs** on every dial: `hands="outline"`, hollow so the face shows through, and `hands="moon"`, a fine dress-watch hand with an open ring.
+- **Special days** on `<bezel-calendar>` and `<bezel-poster>`: `special-days="uk"`, `"us"` or `"uk us"` puts a dot by days like Easter, Mother's Day, bank holidays and Thanksgiving. Hover, click, tap or use the keyboard for the name. Off by default. The dates are worked out for any year.
+- **Themes:** `clay`, `gallery` and `plum`, the starting colours of the new faces.
+- Studio: the new faces, hands and special days, and three typefaces: Bodoni Moda, Barlow Condensed and Big Shoulders Stencil.
+
+### Changed
+
+- **Scatter** shows the time with a colon that blinks once a second (it stays still with reduced motion). Its numbers now tumble at any angle and in mixed sizes, with some running off the edge, so a given `seed` gives a new arrangement.
+- The gzip size budget rises from 35 kB to 45 kB. The bundle is about 40 kB.
+
+### Fixed
+
+- **Rounder corners no longer cut off** the Circles, Dots and Square faces. They draw in a little as the corners get rounder.
+- Studio: the Corners slider starts at 12 on the Square face, its real setting, instead of 22, so the corners don't jump when you first move it.
+- Studio: code copied with a typeface chosen now pastes as valid HTML. The font name's double quotes used to end the `style` attribute early.
+
+### Packaging
 
 - **On npm:** `npm install bezel-tiles`. Each GitHub release now publishes to npm by itself, with a provenance statement that links the package to the exact build. The package is on jsDelivr and unpkg too.
 

@@ -1,6 +1,7 @@
 /**
- * Scatter: the time in large bright digits, above a tumble of clock numbers that
- * look as if they've been tipped out of a dial.
+ * Scatter: the time in large bright digits, with a colon that blinks once a second
+ * (it stays still with reduced motion), above a tumble of clock numbers that look as
+ * if they've been tipped out of a dial: any way up, any size, some off the edge.
  *
  * The tumble comes from `seed`, so it stays exactly where it is from minute to
  * minute; change the seed for a different arrangement. With a `palette` or
@@ -11,11 +12,10 @@ import { numeral, digits, seeded, seedOf, f } from './shared.js';
 
 // Clock numbers in dial order, starting at 11 as if read from the top-left.
 const ORDER = [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const ROWS = [7, 6, 7, 6];
 
 export const scatter = {
   theme: 'moss',
-  tickRate: () => 'minute',
+  tickRate: () => 'second',
 
   styles: /* css */ `
     :host([variant="scatter"]) .screen { background: linear-gradient(color-mix(in srgb, var(--_surface), #fff 14%), color-mix(in srgb, var(--_surface), #000 38%)); }
@@ -30,31 +30,32 @@ export const scatter = {
     const r = seeded(seedOf(el));
     // Plain ink unless the tile asks for colours.
     const colors = el.hasAttribute('palette') || el.hasAttribute('colors') ? tileColors(el) : null;
-    let k = 0;
+    // Drop numbers at random, any way up, big ones first; keep a spot only if it doesn't crowd another.
+    const placed = [];
     let last = -1;
-    const nums = ROWS.flatMap((count, row) => {
-      const y = 47.5 + row * 12.6;
-      const xs = Array.from({ length: count }, (_, i) => 17 + (i * 66) / (count - 1));
-      if (row % 2) xs.reverse(); // snake, so the numbers run on round the corner like a dial
-      return xs.map((x) => {
-        const h = ORDER[k++ % 12];
-        const size = 11.5 + r() * 4.5;
-        const rot = r() * 70 - 35;
-        const dx = r() * 5 - 2.5;
-        const dy = r() * 5 - 2.5;
-        let fill = '';
-        if (colors) {
-          let i;
-          do i = Math.floor(r() * colors.length); while (colors.length > 1 && i === last);
-          last = i;
-          fill = ` style="fill:${colors[i]}"`;
-        }
-        return `<text class="n" x="${f(x + dx)}" y="${f(y + dy)}" font-size="${f(size)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(rot)} ${f(x + dx)} ${f(y + dy)})"${fill}>${numeral(h, script)}</text>`;
-      });
+    for (let tries = 0; tries < 1400 && placed.length < 40; tries++) {
+      const n = placed.length;
+      const size = n < 6 ? 19 + r() * 5 : n < 18 ? 11 + r() * 4 : 5.5 + r() * 3.5;
+      const h = ORDER[n % 12];
+      const rad = size * (h > 9 ? 0.5 : 0.37);
+      const x = r() * 104 - 2;
+      const y = 43 + rad + r() * (60 - rad);
+      if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < (p.rad + rad) * 0.93)) continue;
+      placed.push({ x, y, size, rad, h, rot: r() * 360 });
+    }
+    const nums = placed.map(({ x, y, size, h, rot }) => {
+      let fill = '';
+      if (colors) {
+        let i;
+        do i = Math.floor(r() * colors.length); while (colors.length > 1 && i === last);
+        last = i;
+        fill = ` style="fill:${colors[i]}"`;
+      }
+      return `<text class="n" x="${f(x)}" y="${f(y)}" font-size="${f(size)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(rot)} ${f(x)} ${f(y)})"${fill}>${numeral(h, script)}</text>`;
     }).join('');
     const dir = script === 'persian' ? ' direction="ltr"' : '';
     return `<svg class="face v-scatter" viewBox="0 0 100 100" aria-hidden="true"${dir}>
-      <text class="now" x="50" y="28" font-size="25" text-anchor="middle"></text>
+      <text class="now" x="50" y="30" font-size="25" text-anchor="middle"></text>
       ${nums}</svg>`;
   },
 
@@ -64,7 +65,7 @@ export const scatter = {
     const h12 = el.hour12;
     const h = h12 ? z.hours % 12 || 12 : z.hours;
     const script = el.script === 'persian' ? 'persian' : 'western';
-    const text = `${digits(h12 ? h : String(h).padStart(2, '0'), script)}${digits(String(z.minutes).padStart(2, '0'), script)}`;
+    const text = `${digits(h12 ? h : String(h).padStart(2, '0'), script)}<tspan class="colon" dy="-2" style="opacity:${!el.reducedMotion && z.seconds % 2 ? 0.12 : 1}">:</tspan><tspan dy="2">${digits(String(z.minutes).padStart(2, '0'), script)}</tspan>`;
     const ampm = h12 ? `<tspan class="ampm" font-size="7" dx="1" dy="-11">${z.hours < 12 ? 'am' : 'pm'}</tspan>` : '';
     now.innerHTML = `${text}${ampm}`;
   },

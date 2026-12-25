@@ -19,6 +19,8 @@ export const dots = {
   theme: 'porcelain',
 
   styles: /* css */ `
+    /* Draw in a little as the corners get rounder, so nothing in a corner is cut off. */
+    .v-dots { inset: var(--_in); inline-size: calc(100% - 2 * var(--_in)); block-size: calc(100% - 2 * var(--_in)); --_in: max(0cqw, calc((var(--_rim-r) - 22cqw) * 0.27)); }
     .v-dots .dot { fill: var(--_ink); }
     .v-dots .numeral { font-family: var(--_font); font-weight: 700; letter-spacing: -0.03em; }
   `,

@@ -76,15 +76,14 @@ function modernHands({ cx, cy, hour, minute, second, tail, width, seconds }) {
 }
 
 /**
- * Hands in the tile's chosen style (modern, lollipop or slender), drawn pointing at 12
+ * Hands in the tile's chosen style (see core/hands.js), drawn pointing at 12
  * so `turnHands` can rotate them.
  */
-export function analogHands(el, { cx = 50, cy = 50, hour, minute, second, tail = 7, width = 3, weight = 1 }) {
+export function analogHands(el, { cx = 50, cy = 50, hour, minute, second, tail = 7, width = 3, weight = 1, seconds = el.showSeconds }) {
   const style = el.hands;
-  const seconds = el.showSeconds;
   const inner = style === 'modern'
     ? modernHands({ cx, cy, hour, minute, second, tail, width, seconds })
-    : styledHands(style, { cx, cy, hour, minute, second, tail, weight: weight * (style === 'slender' ? 1.1 : 1), seconds, extra: 'hand' });
+    : styledHands(style, { cx, cy, hour, minute, second, tail, weight: weight * (style === 'slender' ? 1.1 : style === 'moon' && hour < 15 ? 1.35 : 1), seconds, extra: 'hand' });
   return `<g class="hands">${inner}</g>`;
 }
 
