@@ -4,7 +4,7 @@
 import { zoneField, bindZonePickers, labelFor } from './zone-picker.js';
 import { PALETTES } from '../src/core/palettes.js';
 
-const CDN = 'https://cdn.jsdelivr.net/gh/ShazMoghaddam/bezel@v2.3.0/dist/bezel.min.js';
+const CDN = 'https://cdn.jsdelivr.net/gh/ShazMoghaddam/bezel@v2.4.0/dist/bezel.min.js';
 const STORE_KEY = 'bezel-studio-v3'; // v3: themes and the sample agenda left the Studio
 
 // [CSS value, label, Google Fonts family spec]. The copied code includes the line that loads the chosen face.
@@ -14,6 +14,9 @@ const FONTS = [
   ['"Fraunces", serif', 'Fraunces (serif)', 'Fraunces:opsz,wght@9..144,300..800'],
   ['"Nunito", sans-serif', 'Nunito (rounded)', 'Nunito:wght@300..900'],
   ['"Geist Mono", monospace', 'Geist Mono', 'Geist+Mono:wght@400..600'],
+  ['"Bodoni Moda", serif', 'Bodoni Moda (elegant)', 'Bodoni+Moda:opsz,wght@6..96,400..900'],
+  ['"Barlow Condensed", sans-serif', 'Barlow Condensed (tall)', 'Barlow+Condensed:wght@300;400;500;600;700;800'],
+  ['"Big Shoulders Stencil", sans-serif', 'Big Shoulders (stencil)', 'Big+Shoulders+Stencil:opsz,wght@10..72,100..900'],
 ];
 const fontLink = (value) => {
   const spec = FONTS.find(([v]) => v === value)?.[2];
@@ -44,24 +47,33 @@ const HAND_STYLES = [
   ['modern', 'Modern', 'The original slim hands'],
   ['lollipop', 'Lollipop', 'Batons with a round seconds tip'],
   ['slender', 'Slender', 'Fine needles with a counterweight'],
+  ['outline', 'Outline', 'Hollow, so the face shows through'],
+  ['moon', 'Moon', 'Dress-watch hands with an open ring'],
 ];
 
 /** Each clock face's own palette, used until the user picks colours. */
 const CLOCK_DEFAULTS = {
   numerals: 'sage', relief: 'blush', classic: 'porcelain', dual: 'porcelain',
   scatter: 'moss', dots: 'porcelain', circles: 'porcelain', square: 'rose', perimeter: 'phosphor', grammar: 'graphite',
+  tiles: 'clay', orbit: 'gallery', stretch: 'plum',
 };
 // Groups of clock faces, for showing each setting only where it does something.
-const ANALOG = ['numerals', 'relief', 'classic', 'dual', 'dots', 'circles', 'square'];
+const ANALOG = ['numerals', 'relief', 'classic', 'dual', 'dots', 'circles', 'square', 'orbit'];
 const PALETTE_FACES = ['dots', 'circles', 'scatter', 'grammar'];
-const DATED = ['numerals', 'classic']; // faces with a date you can hide
+const DATED = ['numerals', 'classic', 'orbit']; // faces with a date you can hide
+const DRAWN = ['tiles', 'stretch']; // faces that draw their own letters, so a typeface changes nothing
 const face = (a) => a.variant || 'numerals';
 const on = (...faces) => (a) => faces.includes(face(a));
 // Settings that belong to one face only, dropped when the Studio switches to a face that doesn't use them.
 const FACE_ATTRS = { palette: PALETTE_FACES, colors: PALETTE_FACES, seed: ['scatter', 'grammar'], 'color-by': ['grammar'], 'hide-tags': ['grammar'], lines: ['grammar'] };
-/** The frame a tile has when no frame is set: none on the poster, metal on the dual clock, the black bezel elsewhere. */
-const defaultFrame = (type, attrs = {}) => (type === 'poster' ? 'none' : type === 'clock' && attrs.variant === 'dual' ? 'metal' : 'device');
+/** The frame a tile has when no frame is set: none on the poster and the round Orbit clock, metal on the dual clock, the black bezel elsewhere. */
+const defaultFrame = (type, attrs = {}) => (type === 'poster' ? 'none' : type !== 'clock' ? 'device' : { dual: 'metal', orbit: 'none' }[attrs.variant] ?? 'device');
 const isDual = (type, attrs) => type === 'clock' && attrs.variant === 'dual';
+/** Dual and Orbit are always round, so they have no corners to set. */
+const isRound = (type, attrs) => isDual(type, attrs) || (type === 'clock' && attrs.variant === 'orbit');
+const usesFont = (type, attrs) => type !== 'clock' || !DRAWN.includes(attrs.variant);
+/** The corners a tile starts with: the Square face is squarer than the rest. */
+const defaultRadius = (type, attrs) => (type === 'clock' && attrs.variant === 'square' ? 12 : 22);
 
 const timeZone = { type: 'zone', key: 'timezone', label: 'Time zone', empty: 'This device', hint: 'Search a city or country, like Munich or Japan. Clear it to follow this device.' };
 const language = { type: 'select', key: 'locale', label: 'Language', options: LOCALES };
@@ -69,14 +81,18 @@ const language = { type: 'select', key: 'locale', label: 'Language', options: LO
 const hours = (when, note = 'Auto follows the language setting.') => ({ type: 'hours', key: 'hour-cycle', label: 'Hours', when, note });
 // Analog clocks show no digits, so they skip Hours.
 // On the clock, language only changes the date ("Fri 23" or "ven. 23"), so it shows only when there is one.
-// The Perimeter face always shows the date; the Scatter and Perimeter faces show a digital time, so they get Hours.
+// The Perimeter face always shows the date. Faces that show the time in figures get Hours.
 const clockTime = [
   timeZone,
-  hours(on('scatter', 'perimeter')),
+  hours(on('scatter', 'perimeter', 'tiles', 'orbit')),
   { ...language, when: (a) => (DATED.includes(face(a)) && !a['hide-date']) || face(a) === 'perimeter' },
 ];
 const locationField = { type: 'text', key: 'location', label: 'Location', placeholder: 'City or town', hint: "Weather comes live from Open-Meteo. If it can't be reached, the tile shows sample data and says so." };
 const units = { type: 'seg', key: 'units', label: 'Units', options: [['', 'Auto'], ['metric', '°C · km/h'], ['imperial', '°F · mph']], hint: 'Auto follows the language setting: °F in the US, °C elsewhere.' };
+const specialDays = {
+  type: 'seg', key: 'special-days', label: 'Special days', options: [['', 'Off'], ['uk', 'UK'], ['us', 'US'], ['uk us', 'Both']],
+  hint: "A dot marks days like Easter, Mother's Day and Thanksgiving. Hover over it, or click or tap it, for the name.",
+};
 const weekStart = { type: 'seg', key: 'week-start', label: 'Week starts', options: [['', 'Auto'], ['mon', 'Monday'], ['sun', 'Sunday']] };
 
 /*
@@ -104,7 +120,8 @@ const TYPES = {
       {
         type: 'seg', key: 'variant', label: 'Face', wrap: true,
         options: [['numerals', 'Numerals'], ['relief', 'Relief'], ['classic', 'Classic'], ['dual', 'Dual'], ['scatter', 'Scatter'],
-          ['dots', 'Dots'], ['circles', 'Circles'], ['square', 'Square'], ['perimeter', 'Perimeter'], ['grammar', 'Grammar']],
+          ['dots', 'Dots'], ['circles', 'Circles'], ['square', 'Square'], ['perimeter', 'Perimeter'], ['grammar', 'Grammar'],
+          ['tiles', 'Tiles'], ['orbit', 'Orbit'], ['stretch', 'Stretch']],
       },
       { type: 'seg', key: 'numerals', label: 'Numbers', options: [['', '1 2 3'], ['roman', 'I II III'], ['persian', '۱ ۲ ۳']], when: on('numerals', 'relief', 'classic', 'scatter') },
       { type: 'seg', key: 'numerals', label: 'Numbers', options: [['', 'None'], ['western', '1 2 3'], ['roman', 'I II III'], ['persian', '۱ ۲ ۳']], hint: 'Swaps the dots at 12, 3, 6 and 9 for coloured numbers.', when: on('dots') },
@@ -119,7 +136,8 @@ const TYPES = {
     ],
     hands: (a) => ANALOG.includes(face(a)),
     handControls: [
-      { type: 'toggle', key: 'hide-seconds', label: 'Seconds hand', invert: true },
+      { type: 'toggle', key: 'hide-seconds', label: 'Seconds hand', invert: true, when: (a) => face(a) !== 'orbit' },
+      { type: 'toggle', key: 'hide-seconds', label: 'Seconds dot', invert: true, when: on('orbit') },
       { type: 'seg', key: 'sweep', label: 'Seconds motion', options: [['', 'Smooth sweep'], ['tick', 'Tick']], when: (a) => !a['hide-seconds'] },
     ],
     options: [
@@ -147,6 +165,7 @@ const TYPES = {
     colorLabels: { accent: 'Month and backdrop' },
     options: [
       weekStart,
+      specialDays,
       { type: 'toggle', key: 'hide-time', label: 'Time in the header', invert: true },
       { type: 'toggle', key: 'hide-backdrop', label: 'Giant day numeral', invert: true },
     ],
@@ -200,6 +219,7 @@ const TYPES = {
     options: [
       { type: 'month', key: 'month', label: 'Month', hint: 'Leave empty to follow the current month.' },
       weekStart,
+      specialDays,
       { type: 'toggle', key: 'no-highlight', label: 'Highlight today', invert: true },
     ],
     // A time zone would only move which day is "today" around midnight, so the poster offers language alone.
@@ -392,6 +412,9 @@ const FACE_COLORS = {
   scatter: { keys: ['surface', 'ink', 'accent'], labels: { accent: 'Time' } },
   perimeter: { keys: ['surface', 'ink', 'accent'], labels: { ink: 'Text and track', accent: 'Seconds marker' } },
   grammar: { keys: ['surface', 'ink'], labels: { ink: 'Words' } },
+  tiles: { keys: ['surface', 'ink', 'accent'], labels: { ink: 'Hours', accent: 'Minutes' } },
+  stretch: { keys: ['surface', 'ink', 'accent'], labels: { ink: 'Minutes', accent: 'Hour' } },
+  orbit: { labels: { surface: 'Dial', ink: 'Date and white circle', accent: 'Seconds dot' } },
   square: { labels: { accent: 'Seconds hand and the time now' } },
 };
 const faceColors = (type) => (type === 'clock' ? FACE_COLORS[face(state.tiles.clock.attrs)] : null);
@@ -512,16 +535,15 @@ function groupBody(type, group) {
   const fields = (list) => visible(list, type).map((c) => control(c, cfg)).join('');
 
   if (group === 'style') {
-    const font = `<div class="field"><label for="c-font">Typeface</label><select id="c-font" data-font aria-describedby="c-font-h">${FONTS.map(([v, l]) => `<option value="${esc(v)}" ${cfg.vars.font === v || (!cfg.vars.font && !v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><p class="hint" id="c-font-h">Default uses SF Pro on Apple devices and Geist elsewhere. Other typefaces load free from Google Fonts, and the code includes the line for it.</p></div>`;
+    const font = !usesFont(type, cfg.attrs) ? '' : `<div class="field"><label for="c-font">Typeface</label><select id="c-font" data-font aria-describedby="c-font-h">${FONTS.map(([v, l]) => `<option value="${esc(v)}" ${cfg.vars.font === v || (!cfg.vars.font && !v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><p class="hint" id="c-font-h">Default uses SF Pro on Apple devices and Geist elsewhere. Other typefaces load free from Google Fonts, and the code includes the line for it.</p></div>`;
     // Three choices: the black bezel (the library's "device" frame), brushed metal, or just the screen.
     const current = cfg.attrs.frame === 'bezel' ? 'device' : cfg.attrs.frame || defaultFrame(type, cfg.attrs);
     const frame = `<div class="field"><span class="field__l" id="frame-l">Frame</span><div class="seg" role="group" aria-labelledby="frame-l">${[['device', 'Bezel'], ['metal', 'Metal'], ['none', 'None']]
       .map(([v, l]) => `<button type="button" data-attr="frame" data-value="${v}" aria-pressed="${current === v}">${l}</button>`)
       .join('')}</div></div>`;
     const size = `<div class="field"><label class="field__l" for="c-size">Size <output data-out="size">${cfg.size} px</output></label><input type="range" id="c-size" min="180" max="${type === 'poster' ? 760 : 560}" step="10" value="${cfg.size}" data-size></div>`;
-    const radius = Math.min(30, cfg.vars.radius ?? 22);
-    // The dual clock's round ends are part of its design, so it has no corners setting.
-    const corners = t.corners === false || isDual(type, cfg.attrs) ? '' : `<div class="field"><label class="field__l" for="c-radius">Corners <output data-out="radius">${radius}</output></label><input type="range" id="c-radius" min="1" max="30" step="1" value="${radius}" data-radius></div>`;
+    const radius = Math.min(30, cfg.vars.radius ?? defaultRadius(type, cfg.attrs));
+    const corners = t.corners === false || isRound(type, cfg.attrs) ? '' : `<div class="field"><label class="field__l" for="c-radius">Corners <output data-out="radius">${radius}</output></label><input type="range" id="c-radius" min="1" max="30" step="1" value="${radius}" data-radius></div>`;
     return fields(t.style) + frame + `<div class="row2${corners ? '' : ' row2--one'}">${size}${corners}</div>` + font;
   }
 
@@ -645,7 +667,8 @@ function snippetParts() {
   const vars = {};
   for (const k of VAR_KEYS) if (k !== 'radius' && k !== 'font' && cfg.vars[k]) vars[k] = cfg.vars[k];
   if (cfg.vars.radius != null) vars.radius = cfg.vars.radius;
-  if (cfg.vars.font) vars.font = cfg.vars.font;
+  // Single quotes round font names: the whole style sits inside double quotes in the copied HTML.
+  if (cfg.vars.font && usesFont(type, attrs)) vars.font = cfg.vars.font.replaceAll('"', "'");
   const style = [`--bezel-size: ${cfg.size}px`, ...Object.entries(vars).map(([k, v]) => `--bezel-${k}: ${k === 'radius' ? `${v}cqw` : v}`)];
   return { tag: t.tag, attrs, style, vars };
 }
@@ -656,7 +679,7 @@ function renderSnippet() {
   const plain = [];
   lines.push(`<span class="c">&lt;!-- Load once per page --&gt;</span>`);
   plain.push('<!-- Load once per page -->');
-  const font = fontLink(state.tiles[state.current].vars.font);
+  const font = vars.font ? fontLink(state.tiles[state.current].vars.font) : '';
   if (font) {
     lines.push(`<span class="t">&lt;link</span> <span class="a">rel</span>=<span class="v">"stylesheet"</span> <span class="a">href</span>=<span class="v">"${esc(font)}"</span><span class="t">&gt;</span>`);
     plain.push(`<link rel="stylesheet" href="${font}">`);
@@ -795,7 +818,7 @@ function bindStudio() {
         const from = cfg.attrs.variant || 'numerals';
         // Follow the new face's own palette unless the user picked one deliberately.
         if (!cfg.attrs.theme || cfg.attrs.theme === CLOCK_DEFAULTS[from]) cfg.attrs.theme = CLOCK_DEFAULTS[value];
-        // Likewise the frame: the dual face comes in metal, the others in the black bezel.
+        // Likewise the frame: Dual comes in metal, Orbit has none, the others the black bezel.
         if (!cfg.attrs.frame || cfg.attrs.frame === defaultFrame('clock', { variant: from })) cfg.attrs.frame = defaultFrame('clock', { variant: value });
         // Drop settings the new face doesn't use, so they don't end up in code where they do nothing.
         if (value !== 'classic' && value !== 'dual') {
@@ -814,8 +837,8 @@ function bindStudio() {
           delete cfg.vars['dark-zone'];
         } else {
           if (cfg.attrs.numerals === 'roman') delete cfg.attrs.numerals;
-          delete cfg.vars.radius; // the dual face keeps its round ends
         }
+        if (isRound('clock', { variant: value })) delete cfg.vars.radius; // always round
       }
       cfg.attrs[key] = value;
       renderPanel();

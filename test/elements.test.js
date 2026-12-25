@@ -364,6 +364,23 @@ test('slender hands work on every dial', async () => {
   glance.remove();
 });
 
+test('outline and moon hands work on every dial', async () => {
+  for (const [hands, arm, hub] of [['outline', '.ol .ol-arm', '.ol-hub'], ['moon', '.mn-h .mn-ring', '.mn-hub']]) {
+    for (const variant of ['numerals', 'relief', 'classic', 'dual', 'dots', 'circles', 'square', 'orbit']) {
+      const el = mount(`<bezel-clock variant="${variant}" hands="${hands}"></bezel-clock>`);
+      await flush();
+      const root = el.shadowRoot;
+      assert.ok(root.querySelector(`.hour${arm}`) && root.querySelector(`.minute${arm}`) && root.querySelector(hub), `${hands} on ${variant}`);
+      assert.match(root.querySelector('.minute').getAttribute('transform'), /^rotate/);
+      el.remove();
+    }
+    const glance = mount(`<bezel-glance hide-weather hands="${hands}"></bezel-glance>`);
+    await flush();
+    assert.ok(glance.shadowRoot.querySelector(`.hr${arm}`), `${hands} on glance`);
+    glance.remove();
+  }
+});
+
 test('lume makes the numerals glow on the classic and dual faces only', async () => {
   const el = mount('<bezel-clock variant="dual" theme="onyx" lume="blue"></bezel-clock>');
   await flush();

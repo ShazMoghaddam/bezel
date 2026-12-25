@@ -20,6 +20,8 @@ export const square = {
   styles: /* css */ `
     :host([variant="square"]) { --_rim-r: var(--bezel-radius, 12cqw); }
     :host([variant="square"]) .screen { background: linear-gradient(color-mix(in srgb, var(--_surface), #fff 30%), color-mix(in srgb, var(--_surface), #000 6%)); }
+    /* Draw in a little as the corners get rounder, so nothing in a corner is cut off. */
+    .v-square { inset: var(--_in); inline-size: calc(100% - 2 * var(--_in)); block-size: calc(100% - 2 * var(--_in)); --_in: max(0cqw, calc((var(--_rim-r) - 17cqw) * 0.33)); }
     .v-square text { font-family: var(--_font); fill: var(--_ink); }
     .v-square .hr { font-weight: 500; letter-spacing: -0.06em; }
     .v-square .mn { font-weight: 500; letter-spacing: -0.02em; }

@@ -21,6 +21,8 @@ export const circles = {
   theme: 'porcelain',
 
   styles: /* css */ `
+    /* Draw in a little as the corners get rounder, so nothing in a corner is cut off. */
+    .v-circles { inset: var(--_in); inline-size: calc(100% - 2 * var(--_in)); block-size: calc(100% - 2 * var(--_in)); --_in: max(0cqw, calc((var(--_rim-r) - 21cqw) * 0.3)); }
     .v-circles .numeral { font-family: var(--_font); font-weight: 600; letter-spacing: -0.02em; }
   `,
 

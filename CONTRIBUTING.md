@@ -20,6 +20,10 @@ Each tile has a static `themes` object. Add an entry with every key the other th
 
 Fixed words on the weather and glance tiles live in `src/core/i18n.js`. Add a language code with every key the others have, including the weather conditions. Add it to `LOCALES` in `site/site.js` so the Studio offers it.
 
+## Adding a special day
+
+The rules live in `src/core/special-days.js`, one line per day: a fixed date, the nth weekday of a month, or a number of days from Easter. For a new region, add a list to `DAYS` and a name to `REGIONS`, then add it to the Studio's `specialDays` setting. Check a few years against an official source in `test/special-days.test.js`.
+
 ## Adding a tile
 
 1. Create `src/tiles/your-tile.js` extending `BezelElement`.
