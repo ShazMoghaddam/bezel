@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Development tools updated** to clear five security alerts: esbuild 0.28.2 and linkedom 0.18.15, with its HTML parser held at a patched version. Only building and testing use them, so the published files are unchanged.
+
 ## 2.4.0 (2026-12-25)
 
 Three new clock faces, two hand designs, special days on the calendars, and a fix for corners that cut things off.
