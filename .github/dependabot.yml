@@ -1,0 +1,30 @@
+# Monthly checks for out-of-date dependencies, with at most one pull request a month
+# for each group. Security updates come through at any time.
+version: 2
+updates:
+  # The tools that build and test Bezel. Nothing here reaches people who use it.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/London
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # esbuild is pinned because CI checks that dist/ matches a fresh build.
+      # Its 0.x minor releases can change the output, so upgrade it by hand:
+      # bump the version, run npm run check and commit the rebuilt dist/.
+      # Security fixes still come through: this rule doesn't affect them.
+      - dependency-name: esbuild
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  # The GitHub Actions used in the workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/London
+    groups:
+      github-actions:
+        patterns: ["*"]
