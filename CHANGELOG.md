@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Studio: private calendar links stay out of shared designs.** The Share link and the page address used to include the calendar link, so anyone who had either could read the calendar. If you shared a design with a private calendar in it, reset the calendar's address in its settings. Your own calendar link is still there when you refresh the page.
+- **Mac widget: tiles show up again.** Übersicht showed the error "html is not a function" instead of the tiles, because the widget had a variable with the same name as a function Übersicht relies on. With that fixed, the tiles were still invisible, because the widget had no size and they shrank to fit it. Calendar events could also go missing, because the widget looked for its calendar tile before Übersicht had drawn it. Copy the widget folder again to get the fix.
 - **Mac widget: a calendar link can't run commands.** The address is now quoted safely before it's passed to `curl`. To get the fix, replace `feedCommand` and the line that calls it in your `index.jsx`, or copy the folder again and put your `TILES` back.
 - **Security policy added:** `SECURITY.md` says how to report a problem privately, what is covered, and how to keep private calendar links private.
 - **Development tools updated** to clear five security alerts: esbuild 0.28.2 and linkedom 0.18.15, with its HTML parser held at a patched version. Only building and testing use them, so the published files are unchanged.
