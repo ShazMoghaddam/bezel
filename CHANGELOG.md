@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Security policy added:** `SECURITY.md` says how to report a problem privately, what is covered, and how to keep private calendar links private.
 - **Development tools updated** to clear five security alerts: esbuild 0.28.2 and linkedom 0.18.15, with its HTML parser held at a patched version. Only building and testing use them, so the published files are unchanged.
 
 ## 2.4.0 (2026-12-25)
