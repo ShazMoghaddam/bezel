@@ -2,6 +2,8 @@
 
 Put Bezel tiles on your macOS desktop with [Übersicht](https://tracesof.net/uebersicht/).
 
+<img src="../docs/mac-widget.png" alt="Three Bezel tiles on a blue Mac desktop: a green clock with huge numerals, a night-time weather tile for London, and a pale blue tile with the date, a small clock, the weather and how far through the year it is" width="480">
+
 ## Install
 
 ```sh

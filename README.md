@@ -348,6 +348,8 @@ The Studio's **Desk display** card builds these links for you. On an iPad, open 
 
 ## macOS desktop (Übersicht)
 
+<img src="docs/mac-widget.png" alt="Three Bezel tiles on a blue Mac desktop: a green clock with huge numerals, a night-time weather tile for London, and a pale blue tile with the date, a small clock, the weather and how far through the year it is" width="480">
+
 `ubersicht/bezel.widget` is a ready-made [Übersicht](https://tracesof.net/uebersicht/) widget. Copy it into Übersicht's widgets folder and edit its `TILES` list; the Studio's **macOS desktop** card writes an entry for the tile you designed, colours included. See [`ubersicht/README.md`](ubersicht/README.md).
 
 ## Frameworks
