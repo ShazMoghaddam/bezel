@@ -44,9 +44,13 @@ const LIBRARY = 'bezel.widget/lib/bezel.js';
 
 export const refreshFrequency = false;
 
+// Tiles are never wider than what they sit in, so the widget has to fill the screen.
+// Without a width it shrinks to nothing, and the tiles with it.
 export const className = `
   top: 0;
   left: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 `;
 
@@ -78,12 +82,20 @@ function feedCommand(ics) {
   return `curl -fsSL --globoff --max-time 20 --url '${url}'`;
 }
 
+// Übersicht runs init before it has drawn the tiles, so wait for the tile to appear.
+async function drawnTile(i) {
+  for (;;) {
+    const el = document.querySelector(`[data-bezel-tile="${i}"]`);
+    if (el) return el;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 async function loadFeeds() {
   await customElements.whenDefined('bezel-glance');
   for (const [i, tile] of TILES.entries()) {
     if (!tile.ics) continue;
-    const el = document.querySelector(`[data-bezel-tile="${i}"]`);
-    if (!el) continue;
+    const el = await drawnTile(i);
     const fetchFeed = async () => {
       try {
         el.icsText = await run(feedCommand(tile.ics));
@@ -102,9 +114,10 @@ export const init = () => {
 };
 
 export const render = () => {
-  const html = TILES.map(
+  // Don't call this html: Übersicht turns JSX into calls to a function with that name.
+  const markup = TILES.map(
     (t, i) =>
       `<${t.tag} data-bezel-tile="${i}" ${attributes(t.attrs)} style="position:absolute;top:${t.top}px;left:${t.left}px;--bezel-size:${t.size}px${cssVars(t.style)}"></${t.tag}>`,
   ).join('');
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div dangerouslySetInnerHTML={{ __html: markup }} />;
 };
