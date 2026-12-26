@@ -72,6 +72,12 @@ function attributes(attrs) {
     .join(' ');
 }
 
+// The address goes to the shell in single quotes, so nothing in it can run as a command.
+function feedCommand(ics) {
+  const url = ics.trim().replace(/^webcal:/i, 'https:').replace(/'/g, `'\\''`);
+  return `curl -fsSL --globoff --max-time 20 --url '${url}'`;
+}
+
 async function loadFeeds() {
   await customElements.whenDefined('bezel-glance');
   for (const [i, tile] of TILES.entries()) {
@@ -80,8 +86,7 @@ async function loadFeeds() {
     if (!el) continue;
     const fetchFeed = async () => {
       try {
-        const url = tile.ics.replace(/^webcal:/, 'https:');
-        el.icsText = await run(`curl -fsSL --max-time 20 "${url.replace(/"/g, '')}"`);
+        el.icsText = await run(feedCommand(tile.ics));
       } catch (err) {
         console.warn('[bezel] Could not download the calendar feed', err);
       }

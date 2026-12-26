@@ -2,6 +2,7 @@
 // The tiles themselves come from the library; this file only drives the page.
 
 import { zoneField, bindZonePickers, labelFor } from './zone-picker.js';
+import { b64url, designCode } from './share.js';
 import { PALETTES } from '../src/core/palettes.js';
 
 const CDN = 'https://cdn.jsdelivr.net/gh/ShazMoghaddam/bezel@v2.4.0/dist/bezel.min.js';
@@ -202,7 +203,7 @@ const TYPES = {
       { ...units, when: (a) => !a['hide-weather'] },
       {
         type: 'text', key: 'ics', label: 'Calendar link (optional)', placeholder: 'https://… .ics', inputmode: 'url',
-        hint: "Paste your calendar's iCal (.ics) address to list today's events. On the Mac desktop any feed works. In a browser, Google and iCloud feeds are usually blocked, and the corner then shows how far through the year you are.",
+        hint: "Paste your calendar's iCal (.ics) address to list today's events. On the Mac desktop any feed works. In a browser, Google and iCloud feeds are usually blocked, and the corner then shows how far through the year you are. Share links leave this address out, but the code and the desk display link need it, so keep those private.",
       },
     ],
     time: [timeZone, hours((a) => Boolean(a.ics)), language], // times appear only in a calendar agenda
@@ -276,19 +277,11 @@ const save = () => {
 };
 
 // ---- Shareable links ---------------------------------------------------------
-// The current tile travels in ?design=, as base64url JSON: { t: type, a: attributes, v: CSS variables, s: size }.
-
-const b64url = {
-  encode: (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
-  decode: (code) => new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))),
-};
+// The format, and what is left out of it, are in share.js.
 
 function shareURL() {
-  const cfg = state.tiles[state.current];
-  const a = Object.fromEntries(Object.entries(cfg.attrs).filter(([, v]) => v !== '' && v != null && v !== false));
-  const v = Object.fromEntries(Object.entries(cfg.vars).filter(([, x]) => x !== '' && x != null));
   const url = new URL(location.href);
-  url.searchParams.set('design', b64url.encode(JSON.stringify({ t: state.current, a, v, s: cfg.size })));
+  url.searchParams.set('design', designCode(state.current, state.tiles[state.current]));
   url.hash = 'studio';
   return url.href;
 }
@@ -300,6 +293,12 @@ function readSharedDesign() {
   try {
     const d = JSON.parse(b64url.decode(code));
     if (!TYPES[d.t]) return false;
+    // Refreshing the page: the link matches the design saved in this browser, so keep
+    // the saved one. It still has the calendar link, which the address leaves out.
+    if (designCode(d.t, state.tiles[d.t]) === code) {
+      state.current = d.t;
+      return true;
+    }
     const cfg = freshState().tiles[d.t];
     for (const [k, v] of Object.entries(d.a ?? {})) {
       if (/^[a-z][a-z-]*$/.test(k) && k !== 'style' && !k.startsWith('on') && (typeof v === 'string' || v === true)) cfg.attrs[k] = typeof v === 'string' ? v.slice(0, 300) : v;
@@ -732,7 +731,9 @@ async function shareDesign(button) {
     await navigator.clipboard.writeText(url);
     button.textContent = 'Copied';
     setTimeout(() => (button.textContent = 'Share'), 1800);
-    note('Link copied. Anyone who opens it sees this design in the Studio.');
+    note(state.tiles[state.current].attrs.ics
+      ? 'Link copied, without your calendar link. Anyone who opens it sees the rest of this design in the Studio.'
+      : 'Link copied. Anyone who opens it sees this design in the Studio.');
   } catch {
     note(`Copy this link to share the design: ${url}`);
   }

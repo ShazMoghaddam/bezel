@@ -37,4 +37,4 @@ Out of scope:
 
 ## Keep private calendar links private
 
-A private `.ics` address works like a password: anyone who has it can read the calendar. If you add one to a tile, it becomes part of the code, the desk display link and the **Share** link. Remove it before you share a design or publish the code. If one gets out, reset the address in your calendar's settings.
+A private `.ics` address works like a password: anyone who has it can read the calendar. If you add one to a tile, it becomes part of the code and the desk display link, so remove it before you publish or send either. The Studio's **Share** link leaves it out. Share links made before this was fixed may still include one. If one gets out, reset the address in your calendar's settings.

@@ -78,7 +78,7 @@ The [Studio](https://shazmoghaddam.github.io/bezel/site/) is the easiest way to 
 
 Time zones are picked by city. Search for a city or a country, such as Munich or Japan, and the list shows each place's local time and current offset. It covers about 300 well-known cities plus every zone your browser knows, and works with the keyboard and screen readers.
 
-The Studio only offers settings that have a visible effect on the tile you're editing. When you're done, **Get the code** gives you the HTML, a desk display link, or an entry for the Mac widget. **Share** copies a link that opens your exact design in the Studio. The page address also updates as you work, so you can bookmark a design or come back to it later.
+The Studio only offers settings that have a visible effect on the tile you're editing. When you're done, **Get the code** gives you the HTML, a desk display link, or an entry for the Mac widget. **Share** copies a link that opens your exact design in the Studio. The page address also updates as you work, so you can bookmark a design or come back to it later. Both leave out your calendar link, because a private one works like a password. The code and the desk display link do include it, so keep those to yourself.
 
 ## The tiles
 
